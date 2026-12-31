@@ -7,15 +7,19 @@ Turn a made-up client message into two editable website options. Check the clien
 Use Node 24, npm, Git and PowerShell. From the repository root:
 
 ```powershell
-cd briefready
 npm ci
+Copy-Item .dev.vars.example .dev.vars # First setup only. Add your private Gemini key in .dev.vars.
 npx playwright install chromium
 npm run dev
+# Stop the server with Ctrl+C before running checks.
+npm test
+npm run build
+npm run test:e2e
 ```
 
 Open the address printed by Vite. **Sample result** runs the bakery example without a key, including the reply in DEMO.md. It recognises the sample date and simple A/B choices. Use the real service for other messages.
 
-For Gemini, set GEMINI_API_KEY privately in your shell. Save the local Worker secret from this folder without printing it.
+If your key is already in your private shell environment, you can also create the local Worker file this way.
 
 ```powershell
 if (!$env:GEMINI_API_KEY) { throw 'Set GEMINI_API_KEY in your private environment first.' }
@@ -46,7 +50,7 @@ TanStack Start runs React on a Cloudflare Worker. Tailwind and CSS handle layout
 - `src/styles.css` and `public/mark.svg` provide the paper layout and logo.
 - `vite.config.ts`, `wrangler.jsonc` and `package.json` configure the build, Worker and commands.
 - `tests/flow.spec.ts` checks the browser. Unit tests live next to the logic. `evaluation/run.mjs` runs the saved examples.
-- `DEMO.md` contains the three-minute pitch and ten-minute checks. Parent `PROMPT.md` and `PLAN.md` contain the requirements and handoff.
+- `DEMO.md` contains the three-minute pitch and ten-minute checks.
 
 ## Server contract
 
