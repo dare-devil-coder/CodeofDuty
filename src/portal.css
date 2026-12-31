@@ -1,0 +1,431 @@
+/* A wide review desk for the freelancer. One readable paper column on a phone. */
+:root {
+  --portal-rule: #d3d0c2;
+  --portal-accent: #a93718;
+  --paper: #fffef9;
+}
+.bar,
+.workspace,
+.work-area,
+.workspace div,
+.workspace section,
+.workspace article,
+.workspace form,
+.workspace fieldset {
+  min-width: 0;
+}
+.workspace,
+.workspace section,
+.workspace article,
+.workspace label,
+.workspace li,
+.workspace legend,
+.workspace progress,
+.workspace button,
+.workspace a,
+.workspace summary {
+  overflow-wrap: anywhere;
+}
+.workspace {
+  display: block;
+  width: min(1120px, 92%);
+  margin: 0 auto;
+  padding: 32px 0 60px;
+}
+.desk .bar,
+.phone .bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: min(1120px, 92%);
+}
+.phone .bar,
+.phone .workspace {
+  width: min(680px, 92%);
+}
+.phone .workspace {
+  padding-top: 18px;
+}
+.phone .bar {
+  height: 66px;
+}
+.workspace section {
+  display: block;
+  position: static;
+  margin: 0 0 20px;
+  max-height: none;
+}
+.workspace fieldset {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.workspace .brand {
+  font-weight: 750;
+  letter-spacing: -0.05em;
+}
+.workspace h1 {
+  font-size: clamp(32px, 4vw, 52px);
+  margin: 0 0 22px;
+}
+.workspace h2,
+.compose h2 {
+  font: 400 27px/1.18 var(--book);
+  letter-spacing: -0.035em;
+  margin: 0 0 14px;
+}
+.workspace h3 {
+  font-size: 19px;
+  font-weight: 650;
+  margin: 14px 0 7px;
+}
+.workspace p,
+.compose p {
+  margin: 9px 0 15px;
+}
+.workspace button,
+.compose button,
+.workspace .buttons a {
+  margin: 6px 0;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.35;
+  font-size: 15px;
+}
+.workspace .buttons,
+.compose .buttons,
+.workspace .choices,
+.workspace .between,
+.project-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.workspace .between,
+.project-top {
+  justify-content: space-between;
+}
+.workspace .buttons {
+  margin: 12px 0 0;
+}
+.workspace .actions {
+  margin: 24px 0 0;
+}
+.workspace .primary,
+.compose .primary {
+  background: var(--portal-accent);
+  color: white;
+  border: 1px solid var(--portal-accent);
+}
+.workspace .primary:hover,
+.compose .primary:hover {
+  background: #7b260d;
+}
+.workspace button[disabled],
+.workspace fieldset[disabled] button,
+.compose button[disabled] {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.workspace a,
+.resume a {
+  color: var(--portal-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.workspace label,
+.compose label {
+  font-size: 15px;
+  margin: 14px 0 10px;
+}
+.workspace textarea,
+.workspace input:not([type='checkbox']),
+.workspace select,
+.compose textarea {
+  width: 100%;
+  padding: 12px;
+  margin-top: 6px;
+  line-height: 1.55;
+  min-height: 46px;
+  background: #fff;
+  border: 1px solid #a6a494;
+  font-size: 16px;
+}
+.workspace small,
+.smallprint {
+  color: #5b594f;
+  font-size: 13px;
+}
+.workspace article {
+  border-top: 1px solid var(--portal-rule);
+  padding: 19px 0 8px;
+  margin: 12px 0;
+}
+.workspace article p,
+.workspace blockquote,
+.workspace pre {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.workspace blockquote {
+  font: 20px/1.42 var(--book);
+  margin: 14px 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--portal-accent);
+}
+.workspace ul {
+  list-style: disc outside;
+  padding-left: 19px;
+  margin: 5px 0 14px;
+}
+.workspace li {
+  display: list-item;
+  white-space: normal;
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 4px 0;
+  color: inherit;
+}
+.workspace li::after {
+  display: none;
+}
+.workspace details {
+  margin: 15px 0;
+}
+.workspace summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 42px;
+  padding: 10px 0;
+  color: #853012;
+}
+.workspace pre {
+  padding: 16px 0;
+  border-block: 1px solid var(--portal-rule);
+  font:
+    16px/1.65 'Segoe UI',
+    sans-serif;
+}
+.project-top {
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--portal-rule);
+}
+.project-top span,
+.eyebrow {
+  font-weight: 700;
+  color: var(--portal-accent);
+}
+.workspace .paper {
+  background: var(--paper);
+  border: 1px solid var(--portal-rule);
+  border-radius: 6px;
+  padding: clamp(18px, 2.5vw, 32px);
+  margin: 0 0 20px;
+}
+.desk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.private-link {
+  padding-top: 18px;
+  margin-top: 19px;
+  border-top: 1px solid var(--portal-rule);
+}
+.private-link strong {
+  color: #882709;
+}
+.diff,
+.compare {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.diff p {
+  margin: 8px 0;
+  padding: 12px;
+  background: #f4f3eb;
+}
+.diff p + p {
+  background: #fcebdc;
+}
+.diff small {
+  display: block;
+  font-weight: 700;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.workspace .inset {
+  background: #f5f2e3;
+  border-left: 3px solid var(--portal-accent);
+  padding: 12px 16px;
+  margin: 12px 0;
+}
+.workspace .tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.workspace .tick input {
+  width: 22px;
+  min-height: 22px;
+  accent-color: var(--portal-accent);
+}
+.phone .paper h1 {
+  margin-top: 18px;
+  font-size: clamp(29px, 4vw, 40px);
+  line-height: 1.14;
+}
+.phone progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  accent-color: var(--portal-accent);
+  background: #e0ded3;
+  border: 0;
+}
+.phone progress::-webkit-progress-bar {
+  background: #e0ded3;
+}
+.phone progress::-webkit-progress-value {
+  background: var(--portal-accent);
+}
+.phone .buttons,
+.phone .choices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.phone .choices button {
+  flex: 1;
+  white-space: normal;
+  min-width: 108px;
+}
+.phone .picks button,
+.phone .compare article > button,
+.phone .primary {
+  display: flex;
+  text-align: left;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 49px;
+}
+.phone .primary {
+  justify-content: center;
+  font-size: 16px;
+}
+.phone [aria-pressed='true'] {
+  background: #fae4d6;
+  border: 2px solid var(--portal-accent);
+  color: #7e240d;
+  padding: 9px 17px;
+}
+.phone [aria-pressed='true']:before {
+  content: '✓' / '';
+  margin-right: 6px;
+  font-weight: bold;
+}
+.phone .actions {
+  padding-top: 14px;
+}
+.phone .actions .primary {
+  flex: 1;
+  order: initial;
+}
+.workspace .text-btn {
+  color: #90320e;
+  border: none;
+  padding: 7px 0;
+  background: none;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.workspace .ask {
+  margin-top: 4px;
+}
+.dialogue {
+  padding: 18px 0;
+}
+.workspace .sticky-alert {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 12px 16px;
+  background: #fff0da;
+  border-left: 3px solid var(--portal-accent);
+  color: #762d16;
+}
+.compose {
+  margin-top: 24px;
+}
+.compose h2 {
+  margin-top: 22px;
+}
+.prompt-row {
+  padding: 8px 0 14px;
+  border-bottom: 1px solid var(--portal-rule);
+}
+.prompt-row button {
+  padding: 6px 10px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.compose > button {
+  margin-top: 16px;
+}
+.resume {
+  margin: 14px 0;
+  font-size: 14px;
+}
+.resume a {
+  display: block;
+  padding: 6px 0;
+}
+@media (max-width: 800px) {
+  .desk-grid,
+  .compare {
+    display: block;
+  }
+  .workspace,
+  .desk .bar,
+  .phone .workspace,
+  .phone .bar {
+    width: calc(100% - 30px);
+  }
+  .workspace {
+    padding-top: 14px;
+  }
+  .workspace .buttons {
+    gap: 8px;
+  }
+  .workspace .buttons button,
+  .workspace .buttons a {
+    flex: auto;
+    padding-inline: 12px;
+  }
+  .workspace .diff {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .workspace .diff p {
+    margin: 2px 0;
+  }
+  .workspace .paper {
+    padding: 18px 15px;
+  }
+  .workspace .project-top {
+    gap: 4px;
+    margin-bottom: 18px;
+  }
+  .client-reply {
+    max-width: 100%;
+  }
+}

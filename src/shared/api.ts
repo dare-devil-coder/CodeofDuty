@@ -76,6 +76,15 @@ export const storedDraft = z.object({
       quote: z.string(),
     }),
   ),
+  prompts: z
+    .array(
+      z.union([
+        z.string().max(500),
+        z.object({ text: z.string().max(500), pointId: z.string().max(80) }),
+      ]),
+    )
+    .max(7)
+    .optional(),
   approvedOn: z.string().optional(),
 })
 export type Input = z.infer<typeof input>

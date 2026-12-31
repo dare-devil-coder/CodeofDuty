@@ -67,7 +67,7 @@ const cases = [
     ['pricing', 'live chat', '1 May'],
   ],
 ]
-const dir = 'evaluation/results'
+const dir = process.env.BRIEFREADY_EVAL === 'v2' ? 'evaluation/results/v2' : 'evaluation/results'
 await mkdir(dir, { recursive: true })
 let total = 0,
   hits = 0,
