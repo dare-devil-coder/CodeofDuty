@@ -30,13 +30,13 @@ const steps = [
   'Final brief',
 ]
 const titles = [
-  'Start with a message',
+  'Start with the client’s words',
   'What the client said',
   'Check the details',
-  'Shape two options',
-  'Ask the client',
+  'Set out two options',
+  'Send the options',
   'Review the reply',
-  'Your project brief',
+  'Project brief',
 ]
 const storage = 'briefready-v1'
 const initial = { step: 0, draft: empty as Session, sampleMode: false }
@@ -159,15 +159,15 @@ export default function Flow() {
       }
       if (action === 'readReply') {
         if (!result.changes?.length) {
-          setError(
-            'No clear changes found. Try a choice like “B” or a specific answer.',
-          )
+          setError('No clear change in the reply. Try “B” or a specific date.')
           return
         }
         edit({ changes: result.changes })
       } else move(step + 1, { ...d, ...result })
     } catch {
-      setError('Connection failed. Your text is safe. Please try again.')
+      setError(
+        'Couldn’t connect. Your text is still here. Check your connection and try again.',
+      )
     } finally {
       lock.current = false
       setBusy(false)
@@ -240,7 +240,7 @@ export default function Flow() {
               }
             }}
           >
-            <span aria-hidden="true">↺</span> Clear
+            Clear
           </button>
         </div>
       </header>
@@ -267,49 +267,60 @@ export default function Flow() {
         <section>
           {step > 0 && (
             <div className="original">
-              <strong>Original message</strong>
+              <strong>Client message</strong>
               <p>{d.message}</p>
             </div>
           )}
           <div className="sheet">
-            <p className="eyebrow">
-              Step {String(step + 1).padStart(2, '0')} / 07{' '}
-              {sampleMode ? ' · Sample result' : ''}
-            </p>
-            <h1 tabIndex={-1} ref={heading}>
-              {titles[step]}
-            </h1>
-            {step === 0 && (
-              <>
-                <p>
-                  Turn a rough request into a clear brief your client can
-                  confirm.
-                </p>
-                <div className="writing">
-                  <label htmlFor="message">Client message</label>
-                  <textarea
-                    id="message"
-                    maxLength={4000}
-                    rows={7}
-                    disabled={busy}
-                    placeholder="Paste your client’s message here…"
-                    value={d.message}
-                    onChange={(e) =>
-                      move(0, { ...empty, message: e.target.value }, false)
-                    }
+            <div className="intro">
+              <p className="eyebrow">
+                <span>Step {String(step + 1).padStart(2, '0')} / 07</span>
+                {sampleMode ? 'Sample result' : ''}
+              </p>
+              <h1 tabIndex={-1} ref={heading}>
+                {titles[step]}
+              </h1>
+              {step === 0 && (
+                <>
+                  <p>
+                    Check what’s clear, flag open questions and prepare two
+                    options for your client.
+                  </p>
+                  <img
+                    src="/notes.svg"
+                    alt=""
+                    className="notes"
+                    width="320"
+                    height="188"
                   />
-                  <small>
-                    {d.message.length.toLocaleString('en-US')} / 4,000
-                  </small>
-                </div>
-              </>
+                </>
+              )}
+            </div>
+            {step === 0 && (
+              <div className="writing">
+                <label htmlFor="message">Client message</label>
+                <textarea
+                  id="message"
+                  maxLength={4000}
+                  rows={7}
+                  disabled={busy}
+                  placeholder="Paste a message from a chat or email…"
+                  value={d.message}
+                  onChange={(e) =>
+                    move(0, { ...empty, message: e.target.value }, false)
+                  }
+                />
+                <small>
+                  {d.message.length.toLocaleString('en-US')} / 4,000
+                </small>
+              </div>
             )}
             {[1, 2].includes(step) && (
               <>
                 <p>
                   {step === 1
-                    ? 'Compare each point with the client’s own words.'
-                    : 'Correct any label before creating options.'}
+                    ? 'Check the highlighted quotes against the original message.'
+                    : 'Change any label that doesn’t match the client’s words.'}
                 </p>
                 {d.points.map((p) => (
                   <article key={p.id}>
@@ -321,6 +332,7 @@ export default function Flow() {
                         </span>
                       ) : (
                         <select
+                          className={p.label}
                           aria-label={'Label for ' + p.text}
                           value={p.label}
                           onChange={(e) =>
@@ -336,21 +348,25 @@ export default function Flow() {
                       )}
                     </div>
                     <p>{p.text}</p>
-                    {p.quote && <blockquote>“{p.quote}”</blockquote>}
+                    {p.quote && (
+                      <blockquote>
+                        <mark>“{p.quote}”</mark>
+                      </blockquote>
+                    )}
                     <small>
                       {p.editedByUser
                         ? 'Edited by you'
                         : p.quote
                           ? 'Quote checked'
-                          : 'No supporting quote'}
+                          : 'No quote for this point.'}
                     </small>
                   </article>
                 ))}
-                <h2>Unused sentences</h2>
+                <h2>Other client notes</h2>
                 {d.unused.length ? (
                   d.unused.map((s, i) => <p key={i}>{s}</p>)
                 ) : (
-                  <p>None left over.</p>
+                  <p>No extra sentences to review.</p>
                 )}
               </>
             )}
@@ -362,8 +378,8 @@ export default function Flow() {
             {step === 3 && (
               <>
                 <p>
-                  Suggestion, not yet chosen. Edit each list using one item per
-                  line.
+                  <strong>Suggestion, not yet chosen</strong>. Use one line for
+                  each item.
                 </p>
                 {d.options.map((o) => (
                   <fieldset key={o.id}>
@@ -421,6 +437,10 @@ export default function Flow() {
             )}
             {step === 4 && (
               <>
+                <p>
+                  Check the wording before you share. You choose when to send
+                  it.
+                </p>
                 <pre>{outgoing}</pre>
                 <div className="buttons">
                   <a
@@ -447,7 +467,9 @@ export default function Flow() {
                     disabled={busy}
                     value={d.reply}
                     placeholder={
-                      sampleMode ? response : 'Paste the client’s answer…'
+                      sampleMode
+                        ? response
+                        : 'Paste their choice and any answers here…'
                     }
                     onChange={(e) =>
                       edit({
@@ -473,7 +495,9 @@ export default function Flow() {
                         </strong>
                         <p>Old: {c.oldValue}</p>
                         <p>New: {c.newValue}</p>
-                        <blockquote>“{c.quote}”</blockquote>
+                        <blockquote>
+                          <mark>“{c.quote}”</mark>
+                        </blockquote>
                       </article>
                     ))}
                   </>
@@ -501,7 +525,7 @@ export default function Flow() {
                     move(1, { ...empty, message: example, ...sample() }, true)
                   }
                 >
-                  <span aria-hidden="true">▷</span> Sample result
+                  Sample result
                 </button>
               )}
               {step < 6 && (
@@ -516,8 +540,9 @@ export default function Flow() {
             </div>
           </div>
           <p className="privacy">
-            Use made-up data only. Drafts stay in this browser. AI requests go
-            to Google after phone numbers and emails are masked.
+            <strong>Use made-up data only.</strong> Drafts stay in this browser.
+            We mask phone numbers and emails before sending text to Google
+            Gemini.
           </p>
           {warning && <p role="status">{warning}</p>}
         </section>

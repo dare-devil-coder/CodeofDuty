@@ -1,2 +1,6 @@
-<!-- A checked brief -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#174d40"/><path fill="#d6ef96" d="M10 7h14l6 6v20H10z"/><path fill="none" stroke="#174d40" stroke-width="3" d="m14 20 4 4 8-9"/></svg>
+<!-- Folded brief with the project tick. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+ <path fill="#b53815" d="M4 1h22l10 10v28H4z"/>
+ <path fill="#fffaf0" d="M25 2v10h10z"/>
+ <path stroke="#fffaf0" stroke-width="3.5" fill="none" d="m11 22 6 6 12-13"/>
+</svg>

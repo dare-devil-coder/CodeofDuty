@@ -1,0 +1,30 @@
+<!-- Pen and two marked sheets in the margin of the intake form. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 188" fill="none" stroke="#292821" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(36)"><path stroke-width=".8" d="M0 0v5"/></pattern>
+ </defs>
+ <g transform="translate(38 30) rotate(-10 77 60)">
+  <path fill="url(#hatch)" d="M0 7h148v111H0z"/>
+  <path fill="#fffcf4" d="M4 1h148v111H4z"/>
+  <path stroke="#c0411a" stroke-width="6" d="M21 21h34"/>
+  <path d="M18 39h106M18 50h98M18 61h106M18 72h87M18 83h99"/>
+ </g>
+ <g transform="translate(116 26) rotate(7 73 65)">
+  <path fill="#fffcf4" d="M0 0h124l20 20v108H0z"/>
+  <path fill="#f3c6a9" d="M124 0v20h20z"/>
+  <g stroke-width="1.3">
+   <path d="M17 21h52m-52 8h37M18 50h11v11H18zM38 54h83M38 61h56M18 76h11v11H18zM38 80h76M38 87h52M18 102h11v11H18zM38 106h72M38 113h34"/>
+   <path stroke="#b53815" stroke-width="3" d="m17 53 6 6 11-16m-17 37 6 6 11-16"/>
+   <path stroke="#b53815" d="M15 34q17-3 56-2"/>
+  </g>
+ </g>
+ <g transform="translate(284 47) rotate(31)">
+  <path fill="#bc3d18" d="M0 0h14v103H0z"/>
+  <path fill="#fff7eb" d="M0 102h14l-7 19z"/>
+  <path fill="#27261f" d="M4 114h6l-3 7z"/>
+  <path fill="#292821" d="M0 0q7-5 14 0v10H0z"/>
+  <path stroke="#fff7eb" stroke-width="1" d="M4 14v83"/>
+  <path d="M10 10v92"/>
+ </g>
+ <path stroke="#b53815" d="M190 171q23-7 43-5t34-1M26 36 15 26m26 0-5-14M20 49 3 46"/>
+</svg>
