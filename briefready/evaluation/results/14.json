@@ -1,0 +1,91 @@
+{
+  "message": "I need one page but a separate gallery page too.",
+  "expected": [
+    "one page",
+    "separate gallery"
+  ],
+  "points": [
+    {
+      "category": "pages",
+      "text": "one page",
+      "label": "confirmed",
+      "quote": "one page",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "pages",
+      "text": "separate gallery page",
+      "label": "confirmed",
+      "quote": "separate gallery page",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "id": "p2",
+      "category": "features",
+      "text": "What should visitors be able to do?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "content",
+      "text": "Who will provide the text and images?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "deadline",
+      "text": "When must it be ready?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "budget",
+      "text": "What is your budget?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "hosting",
+      "text": "Who will host the site?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p8",
+      "category": "upkeep",
+      "text": "Who will maintain it after launch?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [],
+  "conflicts": [
+    {
+      "pointIds": [
+        "p0",
+        "p1"
+      ],
+      "reason": "One page conflicts with a separate page. Ask the client which layout they want."
+    }
+  ]
+}

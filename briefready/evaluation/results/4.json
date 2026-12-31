@@ -1,0 +1,75 @@
+{
+  "message": "Add online booking by 20/01/2027.",
+  "expected": [
+    "booking",
+    "20/01/2027"
+  ],
+  "points": [
+    {
+      "category": "features",
+      "text": "add online booking",
+      "label": "unclear",
+      "quote": "online booking",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "deadline",
+      "text": "by 20/01/2027",
+      "label": "confirmed",
+      "quote": "20/01/2027",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "id": "p2",
+      "category": "pages",
+      "text": "Which pages do you need?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "content",
+      "text": "Who will provide the text and images?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "budget",
+      "text": "What is your budget?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "hosting",
+      "text": "Who will host the site?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "upkeep",
+      "text": "Who will maintain it after launch?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [],
+  "conflicts": []
+}

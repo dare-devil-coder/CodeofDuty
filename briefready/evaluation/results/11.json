@@ -1,0 +1,75 @@
+{
+  "message": "Launch on 15 March. Please add a donation button.",
+  "expected": [
+    "15 March",
+    "donation"
+  ],
+  "points": [
+    {
+      "category": "deadline",
+      "text": "Launch on 15 March",
+      "label": "unclear",
+      "quote": "15 March",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "features",
+      "text": "Add a donation button",
+      "label": "unclear",
+      "quote": "donation button",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "id": "p2",
+      "category": "pages",
+      "text": "Which pages do you need?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "content",
+      "text": "Who will provide the text and images?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "budget",
+      "text": "What is your budget?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "hosting",
+      "text": "Who will host the site?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "upkeep",
+      "text": "Who will maintain it after launch?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [],
+  "conflicts": []
+}

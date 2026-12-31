@@ -1,0 +1,7 @@
+.dev.vars*
+.env*
+test-results/
+playwright-report/
+evaluation/results/
+evaluation/results/
+artifacts/

@@ -1,0 +1,76 @@
+{
+  "message": "Make a pricing page and add live chat. Finish by 1 May.",
+  "expected": [
+    "pricing",
+    "live chat",
+    "1 May"
+  ],
+  "points": [
+    {
+      "category": "pages",
+      "text": "Make a pricing page",
+      "label": "unclear",
+      "quote": "pricing page",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "features",
+      "text": "add live chat",
+      "label": "confirmed",
+      "quote": "add live chat",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "category": "deadline",
+      "text": "Finish by 1 May",
+      "label": "unclear",
+      "quote": "1 May",
+      "id": "p2",
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "content",
+      "text": "Who will provide the text and images?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "budget",
+      "text": "What is your budget?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "hosting",
+      "text": "Who will host the site?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "upkeep",
+      "text": "Who will maintain it after launch?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [],
+  "conflicts": []
+}

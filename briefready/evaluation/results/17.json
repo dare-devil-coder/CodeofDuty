@@ -1,0 +1,76 @@
+{
+  "message": "We need a shop with delivery tracking. We handle upkeep.",
+  "expected": [
+    "shop",
+    "tracking",
+    "upkeep"
+  ],
+  "points": [
+    {
+      "category": "pages",
+      "text": "create a shop",
+      "label": "unclear",
+      "quote": "shop",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "features",
+      "text": "include delivery tracking",
+      "label": "unclear",
+      "quote": "delivery tracking",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "category": "upkeep",
+      "text": "client handles upkeep",
+      "label": "unclear",
+      "quote": "We handle upkeep",
+      "id": "p2",
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "content",
+      "text": "Who will provide the text and images?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "deadline",
+      "text": "When must it be ready?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "budget",
+      "text": "What is your budget?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "hosting",
+      "text": "Who will host the site?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [],
+  "conflicts": []
+}

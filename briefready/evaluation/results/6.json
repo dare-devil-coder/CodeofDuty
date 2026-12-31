@@ -1,0 +1,75 @@
+{
+  "message": "Please host the site and update prices monthly.",
+  "expected": [
+    "host",
+    "prices"
+  ],
+  "points": [
+    {
+      "category": "hosting",
+      "text": "host the site",
+      "label": "confirmed",
+      "quote": "host the site",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "upkeep",
+      "text": "update prices monthly",
+      "label": "confirmed",
+      "quote": "update prices monthly",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "id": "p2",
+      "category": "pages",
+      "text": "Which pages do you need?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "features",
+      "text": "What should visitors be able to do?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "content",
+      "text": "Who will provide the text and images?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "deadline",
+      "text": "When must it be ready?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "budget",
+      "text": "What is your budget?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [],
+  "conflicts": []
+}

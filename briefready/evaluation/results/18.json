@@ -1,0 +1,85 @@
+{
+  "message": "Use our logo. Include a map. Call +91 98765 43210.",
+  "expected": [
+    "logo",
+    "map"
+  ],
+  "points": [
+    {
+      "category": "content",
+      "text": "Use our logo",
+      "label": "confirmed",
+      "quote": "Use our logo",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "features",
+      "text": "Include a map",
+      "label": "confirmed",
+      "quote": "Include a map",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "category": "features",
+      "text": "Call [phone]",
+      "label": "confirmed",
+      "quote": "Call [phone]",
+      "id": "p2",
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "pages",
+      "text": "Which pages do you need?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "deadline",
+      "text": "When must it be ready?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "budget",
+      "text": "What is your budget?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "hosting",
+      "text": "Who will host the site?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p8",
+      "category": "upkeep",
+      "text": "Who will maintain it after launch?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [
+    "Call +91 98765 43210."
+  ],
+  "conflicts": []
+}

@@ -1,0 +1,75 @@
+{
+  "message": "I need a blog. Around Rs 12,000 is fine.",
+  "expected": [
+    "blog",
+    "12,000"
+  ],
+  "points": [
+    {
+      "category": "pages",
+      "text": "build a blog",
+      "label": "unclear",
+      "quote": "I need a blog",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "budget",
+      "text": "budget is 12,000",
+      "label": "unclear",
+      "quote": "Rs 12,000 is fine",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "id": "p2",
+      "category": "features",
+      "text": "What should visitors be able to do?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "content",
+      "text": "Who will provide the text and images?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "deadline",
+      "text": "When must it be ready?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "hosting",
+      "text": "Who will host the site?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "upkeep",
+      "text": "Who will maintain it after launch?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [],
+  "conflicts": []
+}

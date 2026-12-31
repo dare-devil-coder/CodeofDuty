@@ -1,0 +1,75 @@
+{
+  "message": "Include a separate gallery page. I will send photos.",
+  "expected": [
+    "gallery",
+    "photos"
+  ],
+  "points": [
+    {
+      "category": "pages",
+      "text": "include a separate gallery page",
+      "label": "unclear",
+      "quote": "separate gallery page",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "content",
+      "text": "client will provide photos",
+      "label": "unclear",
+      "quote": "I will send photos",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "id": "p2",
+      "category": "features",
+      "text": "What should visitors be able to do?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "deadline",
+      "text": "When must it be ready?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "budget",
+      "text": "What is your budget?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "hosting",
+      "text": "Who will host the site?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "upkeep",
+      "text": "Who will maintain it after launch?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [],
+  "conflicts": []
+}

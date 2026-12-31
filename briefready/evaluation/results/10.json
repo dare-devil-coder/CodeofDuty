@@ -1,0 +1,84 @@
+{
+  "message": "I have hosting. Add a team page and an FAQ.",
+  "expected": [
+    "hosting",
+    "team",
+    "FAQ"
+  ],
+  "points": [
+    {
+      "category": "hosting",
+      "text": "Client provided hosting",
+      "label": "unclear",
+      "quote": "I have hosting",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "pages",
+      "text": "Add a team page",
+      "label": "confirmed",
+      "quote": "Add a team page",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "category": "pages",
+      "text": "Add an FAQ",
+      "label": "unclear",
+      "quote": "an FAQ",
+      "id": "p2",
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "features",
+      "text": "What should visitors be able to do?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "content",
+      "text": "Who will provide the text and images?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "deadline",
+      "text": "When must it be ready?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "budget",
+      "text": "What is your budget?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p8",
+      "category": "upkeep",
+      "text": "Who will maintain it after launch?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [],
+  "conflicts": []
+}

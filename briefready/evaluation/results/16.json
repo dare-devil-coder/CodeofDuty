@@ -1,0 +1,76 @@
+{
+  "message": "Show class timings and support registration. Budget Rs 9,000.",
+  "expected": [
+    "timings",
+    "registration",
+    "9,000"
+  ],
+  "points": [
+    {
+      "category": "pages",
+      "text": "Show class timings",
+      "label": "confirmed",
+      "quote": "Show class timings",
+      "id": "p0",
+      "editedByUser": false
+    },
+    {
+      "category": "features",
+      "text": "support registration",
+      "label": "confirmed",
+      "quote": "support registration",
+      "id": "p1",
+      "editedByUser": false
+    },
+    {
+      "category": "budget",
+      "text": "Rs 9,000",
+      "label": "confirmed",
+      "quote": "Rs 9,000",
+      "id": "p2",
+      "editedByUser": false
+    },
+    {
+      "id": "p3",
+      "category": "content",
+      "text": "Who will provide the text and images?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p4",
+      "category": "deadline",
+      "text": "When must it be ready?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p5",
+      "category": "done",
+      "text": "How will you decide the work is complete?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p6",
+      "category": "hosting",
+      "text": "Who will host the site?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    },
+    {
+      "id": "p7",
+      "category": "upkeep",
+      "text": "Who will maintain it after launch?",
+      "label": "missing",
+      "quote": null,
+      "editedByUser": false
+    }
+  ],
+  "unused": [],
+  "conflicts": []
+}
