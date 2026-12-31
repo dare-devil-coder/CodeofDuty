@@ -266,3 +266,109 @@ test('handles damaged saved data, a layout conflict', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText(warnings[0].reason)
   await expect(page.locator('.original')).toContainText(message)
 })
+
+// Verify that an ambiguous choice cannot reach the saved brief.
+test('asks for clarification before accepting a client choice', async ({
+  page,
+}) => {
+  test.setTimeout(240000)
+  await page.goto('/')
+  if (real) {
+    await expect(named(page, 'Sample result')).toBeEnabled()
+    await page.locator('#message').fill(example)
+    await click(page, 'Analyse message')
+    await expect(page.locator('blockquote').first()).toBeVisible({
+      timeout: 45000,
+    })
+  } else {
+    await click(page, 'Sample result')
+  }
+  await click(page, 'Check details')
+  await click(page, 'Review options')
+  await expect(page.locator('fieldset')).toHaveCount(2, { timeout: 45000 })
+  await page.locator('input').last().fill('Approved bakery scope')
+  await click(page, 'Prepare message')
+  await click(page, 'Add reply')
+  const input = page.locator('textarea')
+  for (const reply of [
+    'A or B?',
+    'B is too much',
+    "Don't choose B",
+    'not B',
+    'B is too expensive.',
+  ]) {
+    await input.fill(reply)
+    await click(page, 'Preview changes')
+    await expect(page.getByRole('alert')).toContainText(/confirm.*client/i, {
+      timeout: 45000,
+    })
+    await expect(named(page, 'Approve changes')).toHaveCount(0)
+    await expect(input).toHaveValue(reply)
+  }
+  await input.fill('Not A, I choose B')
+  await click(page, 'Preview changes')
+  await expect(page.getByText('New: B', { exact: true })).toBeVisible({
+    timeout: 45000,
+  })
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem('briefready-v1')!).draft.chosen,
+    ),
+  ).toBeNull()
+  await click(page, 'Approve changes')
+  await expect(page.locator('pre')).toContainText(
+    'Option B · Approved bakery scope',
+  )
+})
+
+test('separates definite features, optional extras and exclusions before approval', async ({
+  page,
+}) => {
+  const message = 'Show the menu with maybe a gallery. No online payment.'
+  if (!real)
+    await page.route('**/api', async (route) => {
+      const state = sample()
+      const points = state.points.map((p, i) =>
+        i < 3
+          ? {
+              ...p,
+              ...[
+                {
+                  text: 'Show the menu',
+                  quote: 'Show the menu',
+                  label: 'confirmed',
+                },
+                { text: 'gallery', quote: 'gallery', label: 'unclear' },
+                {
+                  text: 'No online payment',
+                  quote: 'No online payment',
+                  label: 'confirmed',
+                },
+              ][i],
+            }
+          : p,
+      )
+      await route.fulfill({ json: { ...state, points } })
+    })
+  await page.goto('/')
+  await expect(named(page, 'Sample result')).toBeEnabled()
+  await page.locator('#message').fill(message)
+  await click(page, 'Analyse message')
+  await expect(page.getByText('What the client said')).toBeVisible({
+    timeout: 45000,
+  })
+  const row = (word: RegExp) =>
+    page
+      .locator('article')
+      .filter({ has: page.locator('blockquote').filter({ hasText: word }) })
+  await expect(row(/menu/i).locator('.confirmed')).toHaveCount(1)
+  await expect(row(/gallery/i).locator('.unclear')).toHaveCount(1)
+  await expect(row(/payment/i)).toHaveCount(1)
+  for (const p of await row(/payment/i)
+    .filter({ has: page.locator('.confirmed') })
+    .all()) {
+    await expect(p.locator('p').first()).toContainText(
+      /\b(no|without|excluded?|not|omit|skip)\b/i,
+    )
+  }
+})

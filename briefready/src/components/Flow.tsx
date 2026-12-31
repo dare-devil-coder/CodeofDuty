@@ -159,10 +159,20 @@ export default function Flow() {
       }
       if (action === 'readReply') {
         if (!result.changes?.length) {
-          setError('No clear change in the reply. Try “B” or a specific date.')
+          setError(
+            'Please confirm the choice with the client. Ask for a clear option or a specific answer, then paste their reply.',
+          )
           return
         }
         edit({ changes: result.changes })
+        if (
+          !result.changes.some((c) => c.pointId === 'chosen') &&
+          /\b(?:option\s+[ab]|b)\b/i.test(d.reply)
+        ) {
+          setError(
+            'Please confirm the choice with the client. Only the clear answers are shown below.',
+          )
+        }
       } else move(step + 1, { ...d, ...result })
     } catch {
       setError(

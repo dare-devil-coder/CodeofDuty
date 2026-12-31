@@ -46,7 +46,16 @@ export function mask(text: string) {
 const normalize = (s: string) =>
   s.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
 export function found(source: string, quote: string | null) {
-  return !!quote?.trim() && normalize(source).includes(normalize(quote))
+  if (!quote?.trim()) return false
+  const text = normalize(source)
+  const part = normalize(quote)
+  const start = text.indexOf(part)
+  if (start < 0) return false
+  // A fragment like “1” is not evidence for a count inside “10”.
+  return (
+    !(/\d$/.test(part) && /\d/.test(text[start + part.length] ?? '')) &&
+    !(/^\d/.test(part) && /\d/.test(text[start - 1] ?? ''))
+  )
 }
 const filler = new Set(
   'a an the of and for to we i our is need want please it by on be should with'.split(
@@ -62,40 +71,82 @@ function words(s: string) {
 }
 const vague =
   /\b(maybe|perhaps|around|about|roughly|don'?t|not|unsure|might|possibly|modern|quickly|soon|asap|probably|approximately|tbd)\b|\?/i
+// Keep the negation with its object. A modifier after "with" starts a new item.
+const itemBoundary =
+  /\b(?:and|or|but|also|while|though|however|plus|with|yet)\b|(?=\b(?:without|except)\b)|[;!,.](?!\d)/g
+const refusal =
+  /\b(?:no|never|without|except|exclude[ds]?|omit(?:ted)?|skip|avoid|reject(?:ed)?|remove|leave out|do not|not|cannot|can'?t|won'?t|don'?t|doesn'?t|shouldn'?t|isn'?t|aren'?t|wouldn'?t|couldn'?t|didn'?t)\b/i
+
+// Walk the original sentence, not just the model excerpt. Keep a preceding
+// negative for "no X and Y" unless the next part starts an independent action.
+function evidenceItems(source: string, quote: string) {
+  const text = normalize(source)
+  const start = text.indexOf(normalize(quote))
+  const end = start + normalize(quote).length
+  const parts: { text: string; negative: boolean }[] = []
+  let offset = 0
+  let carry = false
+  function visit(stop: number, separator: string) {
+    const part = text.slice(offset, stop).trim()
+    const action =
+      /^(?:add|include|show|allow|use|display|keep|enable|we|i|please)\b/.test(
+        part,
+      )
+    const negative = refusal.test(part) || (carry && !action)
+    if (stop > start && offset < end && part)
+      parts.push({ text: part, negative })
+    carry = negative && /^(?:and|or)$/.test(separator)
+    offset = stop + separator.length
+  }
+  for (const boundary of text.matchAll(itemBoundary)) {
+    visit(boundary.index, boundary[0])
+    if (offset >= end) break
+  }
+  if (offset < end) visit(text.length, '')
+  return parts
+}
+function uncertainItem(part: string) {
+  // Exclusion can be definite. Keep other uncertainty markers even in an exclusion.
+  return vague.test(part.replace(/\b(?:not|don'?t)\b/g, ''))
+}
 export function checked(point: Point, source: string): Point {
   if (point.editedByUser) return point
-  const quote = found(source, point.quote) ? point.quote : null
   if (point.label === 'missing') return { ...point, quote: null }
+  const quote = found(source, point.quote) ? point.quote : null
   if (!quote) return { ...point, label: 'unclear', quote }
   const keys = words(point.text)
-  // A short quote may omit "maybe" just before it. Check the surrounding clause too.
-  const context = normalize(source)
-  const start = context.indexOf(normalize(quote))
-  const before = context
-    .slice(0, start)
-    .split(/[.;!?,]|\b(?:and|but|also|however)\b/)
-    .at(-1)
-  const after = context
-    .slice(start + normalize(quote).length)
-    .split(/[.;!,]|\b(?:and|but|also|however)\b/)[0]
-  const clauses = [before, normalize(quote), after]
-    .join(' ')
-    .split(/\s+(?:and|but|also|while|though|however)\s+|[,;.!](?!\d)/)
   const evidence = words(quote)
   const supported =
     keys.length > 0 && keys.every((key) => evidence.includes(key))
-  const uncertain = clauses.some(
-    (part) => vague.test(part) && words(part).some((w) => keys.includes(w)),
+  const excluded = refusal.test(normalize(point.text))
+  const relevant = evidenceItems(source, quote).filter((part) =>
+    words(part.text).some((word) => keys.includes(word)),
   )
+  // A literal exclusion can include context ("a site without video").
+  const literalExclusion =
+    excluded && normalize(point.text) === normalize(quote)
+  const matchesIntent =
+    relevant.length > 0 &&
+    relevant.every(
+      (part) =>
+        !uncertainItem(part.text) &&
+        (literalExclusion || part.negative === excluded),
+    )
+  // Require the exclusion to appear in the quote as well as in the point.
+  const supportedExclusion = !excluded || refusal.test(normalize(quote))
   return {
     ...point,
     quote,
     label:
-      supported && !uncertain && !vague.test(point.text)
+      supported &&
+      matchesIntent &&
+      supportedExclusion &&
+      !uncertainItem(normalize(point.text))
         ? point.label
         : 'unclear',
   }
 }
+
 export function complete(points: Point[]) {
   const result = points.map((p, i) => ({ ...p, id: 'p' + i }))
   for (const category of categories) {
@@ -166,30 +217,96 @@ export function conflicts(points: Point[]): Conflict[] {
       ]
     : []
 }
+// Resolve options from complete client clauses. Never treat an isolated model
+// quote as consent. If the client presents alternatives, request clarification.
+const uncertainChoice =
+  /\b(?:maybe|perhaps|might|possibly|unsure|uncertain|undecided|either|or|if|considering|probably|not sure|not certain|not decided|could|whether)\b|\?/
+const preference =
+  /(?:^|\s)(?:choose|select|prefer|pick|take|accept|approve|want|go with|going with|opt for|settle on|decided on|like|agree to|proceed with|stick with)\s+(?:the\s+)?$/
+const unaffordable =
+  /\b(?:too (?:much|expensive|costly|high|pricey)|(?:cannot|can'?t) afford|(?:over|outside|beyond) (?:my |our |the )?budget|unaffordable|no thanks|changed my mind|actually no)\b/
+const negativeChoice =
+  /\b(?:too|expensive|unaffordable|over budget|out of budget|over my budget|pass on|decline|out of scope|ruled out|against|instead of|rather than)\b/
+const endorsement =
+  /^(?:(?:is|looks|sounds|seems)\s+)?(?:works|please|thanks|yes|fine|great|good|perfect|approved|accepted|for me|it is|my choice|my pick|fits)\b/
+
+// Treat the rejected alternative as its own clause, retaining its negative cue.
+const choiceBoundary =
+  /[,;]|\b(?:but|however|while|so)\b|(?=\b(?:instead of|rather than|not (?:option )?[ab]\b)\b)/
+function optionChoice(reply: string, hint: Change | null): Change | null {
+  const accepted = new Map<string, string>()
+  const rejected = new Set<string>()
+  for (const sentence of reply.split(/(?<=[.!?;])\s+|\n+/)) {
+    const text = normalize(sentence)
+    // Reject a trailing objection to the only option, even after a period.
+    if (
+      accepted.size &&
+      unaffordable.test(text) &&
+      !/\b(?:option\s+[ab]|b)\b/.test(text)
+    )
+      return null
+    if (
+      !/\b(?:option\s+[ab]|b)\b/i.test(text) &&
+      !/\bA\b/.test(sentence) &&
+      !/^a[.!?]?$/.test(text)
+    )
+      continue
+    if (unaffordable.test(text) && !/\b(?:option\s+a|a)\b/.test(text))
+      return null
+    // "B. What is the deadline?" has a separate question, not a tentative choice.
+    if (uncertainChoice.test(text)) return null
+    const clauses = text.split(choiceBoundary)
+    for (const clause of clauses) {
+      if (unaffordable.test(clause) && !/\b[ab]\b/.test(clause)) return null
+      const clean = clause
+        .trim()
+        .replace(/[.!]+$/, '')
+        .trim()
+      for (const match of clean.matchAll(/\b(?:option\s+)?([ab])\b/g)) {
+        const id = match[1].toUpperCase()
+        const before = clean.slice(0, match.index).trimStart()
+        const after = clean.slice(match.index + match[0].length).trim()
+        // Do not interpret the article in "a gallery" as an option.
+        if (
+          match[0] === 'a' &&
+          after &&
+          !endorsement.test(after) &&
+          !/^(?:is|was|seems|looks|sounds)\b/.test(after)
+        )
+          continue
+        if (refusal.test(clean) || negativeChoice.test(clean)) {
+          rejected.add(id)
+          continue
+        }
+        const direct = !before || before === 'please' || before === 'yes'
+        if (
+          (direct && (!after || endorsement.test(after))) ||
+          preference.test(before)
+        ) {
+          accepted.set(id, sentence.trim())
+        }
+      }
+    }
+  }
+  if (accepted.size !== 1) return null
+  const [id, sentence] = [...accepted][0]
+  if (rejected.has(id)) return null
+  // Keep the original context visible even if the model supplied a short quote.
+  const quote =
+    hint?.newValue === id &&
+    hint.quote.trim() &&
+    normalize(hint.quote) === normalize(sentence)
+      ? hint.quote
+      : sentence
+  return { pointId: 'chosen', oldValue: '', newValue: id, quote }
+}
+
 export function preview(d: Draft, choice: Change | null, answers: Change[]) {
   const reply = mask(d.reply)
-  const pick = reply.trim().match(/^(?:option\s+)?([ab])(?:[.!]|\s*$)/i)
-  const selected = pick
-    ? {
-        pointId: 'chosen',
-        quote: pick[0].trim(),
-        newValue: pick[1].toUpperCase(),
-        oldValue: '',
-      }
-    : choice
+  const selected = optionChoice(reply, choice)
   const changes: Change[] = []
-  if (
-    selected &&
-    found(reply, selected.quote) &&
-    d.options.some((o) => o.id === selected.newValue) &&
-    new RegExp('\\b' + selected.newValue + '\\b', 'i').test(selected.quote) &&
-    !vague.test(selected.quote)
-  ) {
-    changes.push({
-      ...selected,
-      pointId: 'chosen',
-      oldValue: d.chosen ?? 'To be confirmed',
-    })
+  if (selected && d.options.some((o) => o.id === selected.newValue)) {
+    changes.push({ ...selected, oldValue: d.chosen ?? 'To be confirmed' })
   }
   for (const answer of answers) {
     const point = d.points.find((p) => p.id === answer.pointId)
@@ -211,7 +328,13 @@ export function approve(
   d: Draft,
   date = new Date().toISOString().slice(0, 10),
 ) {
-  const chosen = d.changes.find((c) => c.pointId === 'chosen')?.newValue
+  const proposed = d.changes.find((c) => c.pointId === 'chosen')
+  const chosen =
+    proposed &&
+    optionChoice(mask(d.reply), proposed)?.newValue === proposed.newValue &&
+    d.options.some((o) => o.id === proposed.newValue)
+      ? proposed.newValue
+      : null
   const points = d.points.map((p) => {
     const change = d.changes.find((c) => c.pointId === p.id)
     if (!change) return p

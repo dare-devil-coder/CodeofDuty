@@ -142,3 +142,186 @@ it('refuses invented changes to an existing point', () => {
     ]),
   ).toEqual([])
 })
+
+// A provider may return just the option letter. The surrounding reply is authoritative.
+it.each([
+  "Don't choose B",
+  'not B',
+  'B is too much',
+  'B is too expensive.',
+  'Please avoid option B.',
+  'I reject B.',
+  'I can’t afford B.',
+  'I do not want option B.',
+  'B is out of scope.',
+  'No to B.',
+  'A or B?',
+  'Maybe B.',
+  'I am not sure about B.',
+  'Should we pick B?',
+  'B or A would work.',
+  'I choose B. Actually, not B.',
+  'B. I changed my mind, please reject B.',
+  'I choose A. I choose B.',
+])('does not let short AI evidence override "%s"', (reply) => {
+  const draft = { ...empty, ...sample(), options, reply }
+  const choice = { pointId: 'chosen', oldValue: '', newValue: 'B', quote: 'B' }
+  for (const quote of ['B', reply]) {
+    const changes = preview(draft, { ...choice, quote }, [])
+    expect(changes.filter((c) => c.pointId === 'chosen')).toEqual([])
+    const final = approve({ ...draft, changes })
+    expect(final.chosen).toBeNull()
+    expect(summary(final)).toContain('Option: To be confirmed')
+  }
+})
+
+it.each([
+  ['Not A, I choose B', 'B'],
+  ['I prefer A, not B.', 'A'],
+  ['No to option B. Let’s go with A.', 'A'],
+  ['Please pick B instead of A.', 'B'],
+  ['Option A is too much, so I’ll take B.', 'B'],
+  ['I want option A.', 'A'],
+  ['B. Need it by 20 January.', 'B'],
+  ['I choose B. What is the budget?', 'B'],
+])(
+  'uses only a positive choice in %s, from preview through the checklist',
+  (reply, id) => {
+    const d = { ...empty, ...sample(), options, reply }
+    const changes = preview(d, null, [])
+    expect(d.chosen).toBeNull()
+    expect(summary(d)).toContain('Option: To be confirmed')
+    expect(changes.find((c) => c.pointId === 'chosen')?.newValue).toBe(id)
+    const result = approve({ ...d, changes }, '2027-01-01')
+    expect(result.chosen).toBe(id)
+    expect(summary(result)).toContain(options.find((o) => o.id === id)!.name)
+  },
+)
+
+it.each([
+  ['No online payment', 'online payment'],
+  ['No online payment', 'No online payment'],
+  ['We do not need chat', 'chat'],
+  ['Skip the newsletter', 'newsletter'],
+  ['Leave out the map', 'map'],
+  ['A site without video', 'video'],
+  ['We won’t need a shopping cart', 'shopping cart'],
+  ['Search is not required', 'Search'],
+  ['Exclude online payment but include cash', 'online payment'],
+])(
+  'does not turn a rejected request into a wanted feature: %s',
+  (source, quote) => {
+    const p = { ...point, text: quote.replace(/^No /, ''), quote }
+    expect(checked(p, source).label).toBe('unclear')
+    expect(checked({ ...p, quote: source, text: source }, source).label).toBe(
+      'confirmed',
+    )
+  },
+)
+it.each([
+  ['Show the menu with maybe a gallery', 'Show the menu', 'gallery'],
+  ['Show opening hours with perhaps a map', 'Show opening hours', 'map'],
+  ['Add a booking form plus maybe a newsletter', 'booking form', 'newsletter'],
+  ['Maybe a calendar with a fixed price list', 'fixed price list', 'calendar'],
+  ['A modern shop with card payments', 'card payments', 'modern shop'],
+  ['Show the menu without online payment', 'Show the menu', 'online payment'],
+])('checks independent items in %s', (message, clear, open) => {
+  for (const quote of [message, clear])
+    expect(checked({ ...point, text: clear, quote }, message).label).toBe(
+      'confirmed',
+    )
+  for (const quote of [message, open])
+    expect(checked({ ...point, text: open, quote }, message).label).toBe(
+      'unclear',
+    )
+})
+it('checks whole numbers, not a single digit in a larger number', () => {
+  expect(
+    checked({ ...point, text: '1', quote: '1' }, 'I need 10 pages.').label,
+  ).toBe('unclear')
+})
+it('keeps a date when the choice is unclear, with no option approved', () => {
+  const d = {
+    ...empty,
+    ...sample(),
+    options,
+    reply: 'A or B? Need it by 20 January.',
+  }
+  const changes = sampleReply(d)
+  expect(changes).toHaveLength(1)
+  expect(changes[0].newValue).toBe('20 January')
+  expect(approve({ ...d, changes }).chosen).toBeNull()
+})
+it('checks the complete reply again before accepting a saved stale choice', () => {
+  const d = {
+    ...empty,
+    options,
+    reply: 'No to B.',
+    changes: [{ pointId: 'chosen', oldValue: '', newValue: 'B', quote: 'B' }],
+  }
+  expect(approve(d).chosen).toBeNull()
+})
+it('keeps exclusions as exclusions when approving reply evidence', () => {
+  const draft = { ...empty, points: [point], reply: 'No online payment' }
+  const changes = preview(draft, null, [
+    {
+      pointId: point.id,
+      oldValue: '',
+      newValue: 'online payment',
+      quote: 'online payment',
+    },
+  ])
+  const result = approve({ ...draft, changes })
+  expect(summary(result)).not.toContain('[x] online payment')
+})
+it.each([
+  'B, no thanks.',
+  'I choose B, but it costs too much.',
+  'I prefer B, although I cannot afford it.',
+  'Option B instead of A?',
+  'B. Actually no, that is outside our budget.',
+])('checks a rejection following a choice in %s', (reply) => {
+  expect(preview({ ...empty, options, reply }, null, [])).toEqual([])
+})
+it.each([
+  'No online payment or delivery',
+  'Do not add delivery and online payment',
+])('negation in a list applies to both items in %s', (source) => {
+  expect(
+    checked(
+      { ...point, quote: 'online payment', text: 'online payment' },
+      source,
+    ).label,
+  ).toBe('unclear')
+  expect(
+    checked({ ...point, quote: 'delivery', text: 'delivery' }, source).label,
+  ).toBe('unclear')
+})
+it('keeps a clear main requirement when a modifier introduces a separate uncertain part', () => {
+  const source = 'Show the menu with maybe a gallery'
+  expect(
+    checked({ ...point, text: 'Show the menu', quote: 'Show the menu' }, source)
+      .label,
+  ).toBe('confirmed')
+  expect(
+    checked({ ...point, text: 'gallery', quote: 'gallery' }, source).label,
+  ).toBe('unclear')
+})
+it('ignores an unrelated question containing the article a', () => {
+  expect(
+    sampleReply({
+      ...empty,
+      ...sample(),
+      options,
+      reply: 'B. Can we add a map?',
+    })[0]?.newValue,
+  ).toBe('B')
+})
+it('does not discard unambiguous changes when rejecting an option', () => {
+  const reply = "I don't want option B. Need it by 20 January."
+  const draft = { ...empty, ...sample(), options, reply }
+  const changes = sampleReply(draft)
+  const result = approve({ ...draft, changes })
+  expect(result.chosen).toBeNull()
+  expect(summary(result)).toContain('20 January')
+})

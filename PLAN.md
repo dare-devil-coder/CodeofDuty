@@ -5,3 +5,5 @@
 - [x] Build, type check, 28 unit tests and 7 Playwright tests. Live 1280 and 360 Gemini paths passed. Evidence in briefready/artifacts/screens.
 Live: https://briefready.briefready-studio-4187.workers.dev
 Next: use briefready/DEMO.md for the pitch and review the AI-drafted examples.
+- [x] Three audit fixes. Live release 29c93d51-4c5b-4d52-af4a-60ff0e3b580a. 83 unit and 9 browser tests passed.
+- [x] Real Gemini verified rejected and ambiguous options, approval, exclusions and uncertainty. Both live widths passed.

@@ -23,11 +23,11 @@ export class Problem extends Error {
 }
 const prompts = {
   analyse:
-    'Extract every distinct website requirement, including implied features, as a separate point. Use short verbatim phrases with all numbers for text. Use exact, minimal contiguous quotes. Split clear and vague parts even within one sentence. A firm request is confirmed. Ambiguity, negation or guesses are unclear. Do not add missing categories, code handles gaps. If no requirements, give one unclear point asking for project scope. done means acceptance criteria. Use features for actions, pages for sections.',
+    'Extract every distinct website requirement, including implied features, as a separate point. Copy each point text exactly from its own contiguous quote, with the original words and numbers. Never append a category noun or a synonym to the point. When the client uses a negator, include it in the point and quote, rather than paraphrasing it. Use exact, minimal contiguous quotes. Split clear and vague parts even within one sentence. A firm request is confirmed. Keep explicit exclusions in their own points, with both the negative wording and feature in the text and quote. A definite exclusion may be confirmed. Never turn it into a wanted feature. When a modifier follows with or plus, attach it only to the affected item. Ambiguity or guesses are unclear. Do not add missing categories, code handles gaps. If no requirements, give one unclear point asking for project scope. done means acceptance criteria. Use features for actions, pages for sections.',
   suggestOptions:
     'Offer A Basic and B Fuller with concrete, distinct scopes based on these needs. Describe exclusions too. Never assume a budget or deadline. Do not treat these suggestions as chosen.',
   readReply:
-    'Read only the reply for changes. Return chosen and its exact quote only for an explicit choice, otherwise both null. Give each answer the existing pointId it updates. Use verbatim reply excerpts for newValue and quote. Map dates to deadline. Do not guess answers. Leave answers empty for a choice alone.',
+    'Read only the reply for changes. Read the full sentence for acceptance and rejection. Return chosen and the entire sentence only for one explicit positive choice. Rejection, alternatives and questions alone mean both null. Keep exclusions and qualifiers in any answer. Give each answer the existing pointId it updates. Use verbatim reply excerpts for newValue and quote. Map dates to deadline. Do not guess answers. Leave answers empty for a choice alone.',
 }
 export async function generate(
   action: Input['action'],
