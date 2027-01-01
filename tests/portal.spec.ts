@@ -479,3 +479,132 @@ test('edits the invitation, copies a draft and invalidates a reopened phone link
     await c.context().close()
   }
 })
+
+test('cake shop revises Neither and confirms a fresh option on a phone', async ({
+  browser,
+  request,
+  baseURL,
+}) => {
+  const { points } = sample()
+  const created = await request.post('/portal', {
+    data: {
+      action: 'create',
+      draft: { message: example, points, options },
+      questions: [],
+    },
+  })
+  expect(created.status()).toBe(201)
+  const keys = await created.json()
+  const f = await browser.newPage({
+    baseURL,
+    permissions: ['clipboard-read', 'clipboard-write'],
+  })
+  const c = await browser.newPage({
+    baseURL,
+    viewport: { width: 360, height: 800 },
+  })
+  const owner = { role: 'freelancer', key: keys.freelancer }
+  const ask = 'Online payments without customer accounts'
+  async function approve() {
+    await click(f, 'Refresh')
+    const changes = f.locator('.decision')
+    await expect(changes.first()).toBeVisible()
+    while (await changes.count()) {
+      const count = await changes.count()
+      await changes
+        .first()
+        .getByRole('button', { name: 'Approve', exact: true })
+        .click()
+      await expect(changes).toHaveCount(count - 1)
+    }
+  }
+  async function submit() {
+    await click(c, 'Review my answers')
+    await click(c, 'Send answers')
+    await heading(c, 'Your answers are in.')
+    await approve()
+  }
+  try {
+    await f.goto('/f/' + keys.freelancer)
+    await heading(f, 'Project review')
+    await c.goto('/c/' + keys.client)
+    await heading(c, 'Here is what we understood')
+    for (const button of await c
+      .getByRole('button', { name: 'Correct', exact: true })
+      .all())
+      await button.click()
+    await click(c, 'Continue')
+    await click(c, 'Neither, I want changes')
+    await c.getByLabel('What would work better?').fill(ask)
+    await submit()
+    await expect(
+      f
+        .getByText('Neither A nor B: changes requested', { exact: true })
+        .first(),
+    ).toBeVisible()
+    await expect(
+      f.getByRole('button', { name: 'Send for final confirmation' }),
+    ).toBeDisabled()
+    await f.getByLabel('Option A adds').fill('Cake menu')
+    await f.getByLabel('Option B adds').fill('Cake menu and delivery calendar')
+    await click(f, 'Send revised options')
+    await expect(
+      f.getByRole('heading', { name: 'Revise options' }),
+    ).toBeVisible()
+    await expect(
+      f.getByRole('button', { name: 'Send for final confirmation' }),
+    ).toBeDisabled()
+    await click(c, 'Refresh')
+    await heading(c, 'Here is what we understood')
+    await click(c, 'Continue')
+    await heading(c, 'Which would you like?')
+    await expect(c.locator('.compare article')).toHaveCount(2)
+    for (const card of await c.locator('.compare article').all()) {
+      await expect(card.locator('ul').first()).toContainText('Online payments')
+      await expect(card.locator('ul').last()).toContainText('customer accounts')
+      await expect(card.locator('ul').last()).not.toContainText(/payment/i)
+      await expect(card.locator('ul').first()).not.toContainText(/accounts/i)
+      await expect(card.locator('button').first()).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      )
+    }
+    expect(
+      await c.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true)
+    await click(c, 'Choose A')
+    await submit()
+    await click(f, 'Send for final confirmation')
+    await click(c, 'Refresh')
+    await heading(c, 'Does this look right?')
+    await click(c, 'Yes, this is right')
+    await heading(c, 'Thank you for confirming')
+    await click(f, 'Refresh')
+    await expect(
+      f.getByText('Confirmed', { exact: true }).first(),
+    ).toBeVisible()
+    for (const button of ['Copy brief', 'Copy checklist']) {
+      await click(f, button)
+      const copy = (
+        await f.evaluate(() => navigator.clipboard.readText())
+      ).split('Approved decisions')[0]
+      expect(copy).toContain('Required: Online payments')
+      expect(copy).toContain('Excluded: customer accounts')
+      if (button === 'Copy brief') expect(copy).toContain('Option A')
+    }
+    await expect(f.locator('pre').first()).toContainText(ask)
+    await expect(
+      f.getByText(/→ Neither: Online payments without customer accounts/),
+    ).toBeVisible()
+  } finally {
+    const { version } = await (
+      await request.post('/portal', { data: { ...owner, action: 'get' } })
+    ).json()
+    await request.post('/portal', {
+      data: { ...owner, action: 'delete', version },
+    })
+    await Promise.all([c.close(), f.close()])
+  }
+})

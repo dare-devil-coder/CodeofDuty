@@ -73,10 +73,14 @@ function FinalReview({ p, act }: { p: PublicState; act: Act }) {
       </h1>
       <pre>{p.final.brief}</pre>
       <pre>{p.final.checklist}</pre>
+      {!p.final.confirmedAt && !p.canConfirm && (
+        <p>Please wait for a current option before confirming.</p>
+      )}
       {!p.final.confirmedAt && (
         <>
           <button
             className="primary"
+            disabled={!p.canConfirm}
             onClick={() => act({ action: 'confirm' })}
           >
             Yes, this is right
@@ -250,7 +254,12 @@ function ClientRound({ p, act, token }: ClientProps) {
     if (
       await act({
         action: 'submit',
-        submission: { ...form, review, choice: form.choice },
+        submission: {
+          ...form,
+          review,
+          choice: form.choice,
+          revision: p.revision,
+        },
       })
     ) {
       edit(false)
@@ -280,6 +289,13 @@ function ClientRound({ p, act, token }: ClientProps) {
             Use this link to see replies and read the finished brief. You can
             close this tab.
           </p>
+          {p.sent.choice === 'neither' &&
+            p.approvedRequest === p.sent.request && (
+              <p>
+                Neither A nor B: changes requested. Your request is approved.
+                Please wait for revised options.
+              </p>
+            )}
           <button
             onClick={() => {
               update(p.sent!)
@@ -443,9 +459,10 @@ function ClientRound({ p, act, token }: ClientProps) {
         {optionsStep && (
           <>
             <h1 tabIndex={-1}>Which would you like?</h1>
-            {p.previous && (
+            {p.previous?.choice && (
               <p>You can keep your last choice or change it here.</p>
             )}
+            {p.approvedRequest && <p>Your request: {p.approvedRequest}</p>}
             <p>Suggestion, not yet chosen</p>
             <div className="compare">
               {p.options.map((o) => (
@@ -461,6 +478,7 @@ function ClientRound({ p, act, token }: ClientProps) {
                   </ul>
                   <strong>Not included</strong>
                   <ul>
+                    {!o.notIncluded.length && <li>Nothing else excluded</li>}
                     {o.notIncluded.map((s, i) => (
                       <li key={i}>{s}</li>
                     ))}

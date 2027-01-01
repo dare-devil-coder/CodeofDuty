@@ -3,6 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { link, savedLinks } from '../portal/browser'
 import { conflicts, questions } from '../logic/brief'
 
+import { splitRequest } from '../portal/contracts'
+import { currentChoice, requested } from '../portal/project'
 import type { PrivateState, Proposal } from '../portal/contracts'
 import { type Act, Conversation, stamp } from './Project'
 
@@ -329,6 +331,64 @@ function Manual({ act }: { act: Act }) {
     </details>
   )
 }
+function Revision({
+  p,
+  act,
+  request,
+}: {
+  p: PrivateState
+  act: Act
+  request: string
+}) {
+  const initial = splitRequest(request)
+  const [a, b] = p.options
+  const [first, setFirst] = useState(
+    p.revisedFor ? (a.includes.at(-1) ?? '') : '',
+  )
+  const [second, setSecond] = useState(
+    p.revisedFor ? (b.includes.at(-1) ?? '') : '',
+  )
+  return (
+    <section className="paper">
+      <h2>
+        {p.revisedFor ? 'Revise options' : 'Neither A nor B: changes requested'}
+      </h2>
+      <blockquote>{request}</blockquote>
+      <p>
+        Both options include the approved changes. Add any earlier items you
+        want to keep.
+      </p>
+      {initial.required && <p>Required: {initial.required}</p>}
+      {initial.excluded && <p>Excluded: {initial.excluded}</p>}
+      <label>
+        Option A adds
+        <textarea
+          maxLength={500}
+          value={first}
+          onChange={(e) => setFirst(e.target.value)}
+        />
+      </label>
+      <label>
+        Option B adds
+        <textarea
+          maxLength={500}
+          value={second}
+          onChange={(e) => setSecond(e.target.value)}
+        />
+      </label>
+      <p>
+        Review both before sending. The client must choose again on the same
+        link.
+      </p>
+      <button
+        disabled={!first.trim() || !second.trim()}
+        onClick={() => act({ action: 'revise', additions: [first, second] })}
+      >
+        Send revised options
+      </button>
+    </section>
+  )
+}
 export default function Freelancer({
   p,
   act,
@@ -339,7 +399,9 @@ export default function Freelancer({
   token: string
 }) {
   const open = p.threads.some((t) => !t.answer)
+  const request = requested(p)
   const ready =
+    currentChoice(p) &&
     p.submittedAt &&
     !open &&
     !p.pending.length &&
@@ -357,15 +419,19 @@ export default function Freelancer({
               {p.questions.map((q) => (
                 <p key={q.id}>{q.text}</p>
               ))}
-              {p.options.map((o) => (
-                <article key={o.id}>
-                  <strong>
-                    {o.id} · {o.name}
-                  </strong>
-                  <p>Includes: {o.includes.join(', ')}</p>
-                  <p>Not included: {o.notIncluded.join(', ')}</p>
-                </article>
-              ))}
+              {request && !p.revisedFor ? (
+                <p>Both earlier options were declined.</p>
+              ) : (
+                p.options.map((o) => (
+                  <article key={o.id}>
+                    <strong>
+                      {o.id} · {o.name}
+                    </strong>
+                    <p>Includes: {o.includes.join(', ')}</p>
+                    <p>Not included: {o.notIncluded.join(', ')}</p>
+                  </article>
+                ))
+              )}
             </details>
           </section>
           {p.status !== 'Disabled' && (
@@ -402,6 +468,11 @@ export default function Freelancer({
         </div>
         <div>
           <Conversation p={p} owner act={act} />
+          {p.status !== 'Disabled' &&
+            p.final &&
+            !p.final.confirmedAt &&
+            request &&
+            !currentChoice(p) && <Revision p={p} act={act} request={request} />}
           {p.status !== 'Disabled' && !p.final && (
             <>
               <section className="paper">
@@ -445,6 +516,21 @@ export default function Freelancer({
                   <p>{p.manual}</p>
                 </details>
               )}
+              {request &&
+                !p.pending.some((item) => item.target === 'chosen') && (
+                  <Revision
+                    p={p}
+                    act={act}
+                    request={request}
+                    key={request + (p.revision ?? 0)}
+                  />
+                )}
+              {request && (
+                <p>
+                  For a new choice, use the client link. A pasted letter could
+                  refer to older options.
+                </p>
+              )}
               <Manual act={act} />
               <Follow p={p} act={act} />
               <section className="paper">
@@ -454,7 +540,13 @@ export default function Freelancer({
                     {c.reason}
                   </p>
                 ))}
-                <p>Approved option: {p.chosen ?? 'To be confirmed'}</p>
+                <p>
+                  {currentChoice(p)
+                    ? 'Approved option: ' + p.chosen
+                    : request
+                      ? 'Waiting for a new choice'
+                      : 'Approved option: To be confirmed'}
+                </p>
                 <details>
                   <summary>Approved details and gaps</summary>
                   {p.points.map((point) => (
@@ -485,7 +577,7 @@ export default function Freelancer({
               </section>
             </>
           )}
-          {p.final && (
+          {p.final && (p.final.confirmedAt || !request || currentChoice(p)) && (
             <section className="paper">
               <h2>
                 {p.final.confirmedAt

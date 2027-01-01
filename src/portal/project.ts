@@ -1,4 +1,5 @@
 // Project transitions run on a private copy loaded from D1. Only an explicit decision edits a point.
+import { splitRequest } from './contracts'
 import { conflicts, questions, summary, unused } from '../logic/brief'
 import {
   clarify,
@@ -85,7 +86,7 @@ export function createProject(data: Create, expires: number): PrivateState {
 export function status(p: PrivateState) {
   if (p.final?.confirmedAt) return 'Confirmed'
   if (p.threads.some((t) => !t.answer)) return 'Needs your answer'
-  if (p.final) return 'Waiting for final confirmation'
+  if (p.final && validFinal(p)) return 'Waiting for final confirmation'
   if (p.pending.length || p.sent) return 'Client replied'
   if (p.manual) return 'Client replied'
   return p.opened ? 'Waiting for client' : 'Not opened'
@@ -109,6 +110,9 @@ export function publicView(p: PrivateState): PublicState {
     version,
     expires,
     status: status(p),
+    canConfirm: !!final && validFinal(p),
+    revision: p.revision,
+    approvedRequest: p.approvedRequest,
     message,
     options,
     facts,
@@ -181,6 +185,10 @@ function submit(p: PrivateState, s: Submission, at: string) {
     sameIds(p.facts, s.review) && sameIds(p.questions, s.answers),
     'Check every answer and try again.',
   )
+  requireThat(
+    (s.revision ?? 0) === (p.revision ?? 0),
+    'Read the revised options and choose again.',
+  )
   // Use only actual client edits. Revisiting a sent answer must not revive a rejected change.
   const prev =
     p.sent ?? (p.previous && { ...p.previous, answers: [], extra: '' })
@@ -219,9 +227,28 @@ function submit(p: PrivateState, s: Submission, at: string) {
       correction && correction.comment !== answer.value
         ? 'detail-' + q.pointId
         : q.pointId
-    addChange(p, target, answer.value, answer.value, at)
+    // Free text about an option is not a selection. Only the choice control selects A or B.
+    addChange(
+      p,
+      target === 'chosen' ? 'detail-chosen' : target,
+      answer.value,
+      answer.value,
+      at,
+    )
   }
-  if (s.choice !== prev?.choice || s.request !== prev?.request) {
+  if (
+    s.choice !== prev?.choice ||
+    s.request !== prev?.request ||
+    (!p.chosen &&
+      !p.pending.some((x) => x.target === 'chosen') &&
+      s.choice !== 'neither')
+  ) {
+    requireThat(
+      s.choice === 'neither' || !requested(p) || p.revisedFor,
+      'Wait for revised options.',
+    )
+    p.chosen = null
+    p.acceptedRevision = undefined
     addChange(
       p,
       'chosen',
@@ -307,6 +334,11 @@ function decide(
     if (item.target === 'chosen') {
       p.chosen =
         item.newValue === 'A' || item.newValue === 'B' ? item.newValue : null
+      p.acceptedRevision = p.chosen ? (p.revision ?? 0) : undefined
+      if (!p.chosen) {
+        p.approvedRequest = item.quote
+        p.revisedFor = undefined
+      }
     } else {
       const point = pointOf(p, item.target)
       const category = categoryFor(p, item.target)
@@ -331,6 +363,89 @@ function decide(
   p.history.push({ ...item, decision: cmd.decision, date: now })
   p.pending = p.pending.filter((c) => c.id !== item.id)
 }
+// Older open projects have the request only in their approval history.
+export function requested(p: PrivateState) {
+  if (p.approvedRequest) return p.approvedRequest
+  const last = [...p.history]
+    .reverse()
+    .find((h) => h.target === 'chosen' && h.decision === 'approve')
+  return last?.newValue.startsWith('Neither: ') ? last.quote : ''
+}
+export function currentChoice(p: PrivateState) {
+  const request = requested(p)
+  return (
+    !!p.chosen &&
+    (p.acceptedRevision ?? 0) === (p.revision ?? 0) &&
+    (!request || request === p.revisedFor)
+  )
+}
+function validFinal(p: PrivateState) {
+  return currentChoice(p) && (p.final?.revision ?? 0) === (p.revision ?? 0)
+}
+function revise(p: PrivateState, cmd: Extract<Edit, { action: 'revise' }>) {
+  const request = requested(p)
+  requireThat(
+    request && !p.pending.some((x) => x.target === 'chosen'),
+    'Review the requested changes first.',
+  )
+  const { additions } = cmd
+  const { required, excluded } = splitRequest(request)
+  // Compare significant words so "customer accounts" also covers "account login".
+  const terms = (s: string) =>
+    (s.toLowerCase().match(/[a-z0-9]+/g) ?? []).map((w) => w.replace(/s$/, ''))
+  const sharedWords = new Set([
+    'with',
+    'the',
+    'and',
+    'for',
+    'from',
+    'want',
+    'need',
+    'please',
+    'online',
+    'customer',
+  ])
+  const excludedTerms = new Set(
+    terms(excluded).filter((word) => !sharedWords.has(word)),
+  )
+  const conflictsWithRequest = (value: string) =>
+    terms(value).some((word) => word.length > 2 && excludedTerms.has(word))
+  requireThat(
+    (required || excluded) &&
+      !conflictsWithRequest(required) &&
+      !additions.some(
+        (value) =>
+          conflictsWithRequest(value) ||
+          /\b(no|without|exclude|except|not)\b/i.test(value),
+      ) &&
+      additions[0].toLowerCase() !== additions[1].toLowerCase(),
+    'Give each option different additions and keep excluded items out of both.',
+  )
+  const options = p.options.map((o, index) => ({
+    id: o.id,
+    name: 'Revised ' + o.id,
+    includes: [required, additions[index]].filter(Boolean),
+    notIncluded: excluded ? [excluded] : [],
+  }))
+  requireThat(
+    JSON.stringify(options) !== JSON.stringify(p.options),
+    'Edit the options before sending them again.',
+  )
+  p.options = options
+  p.revisedFor = request
+  p.approvedRequest = request
+  p.revision = (p.revision ?? 0) + 1
+  p.chosen = null
+  p.acceptedRevision = undefined
+  p.manual = undefined
+  // A new round also invalidates the phone's saved local selection.
+  if (p.sent) {
+    p.previous = { review: p.sent.review }
+    p.sent = null
+    p.questions = []
+  } else if (p.previous) p.previous = { review: p.previous.review }
+  p.round++
+}
 export function makeBrief(p: PrivateState) {
   const issues = conflicts(p.points)
   const data = {
@@ -345,6 +460,23 @@ export function makeBrief(p: PrivateState) {
   }
   const [brief, list] = summary(data).split('\nChecklist\n')
   // Keep internal review notes and rejected suggestions off the client link.
+  const request = requested(p)
+  const scope: string[] = []
+  if (request) {
+    if (!p.chosen) scope.push('Neither A nor B: changes requested')
+    scope.push('Client request: ' + request)
+    const { required, excluded } = splitRequest(request)
+    if (required) scope.push('Required: ' + required)
+    if (excluded) scope.push('Excluded: ' + excluded)
+  }
+  const [heading, ...details] = brief.split('\n')
+  const main = scope.length
+    ? [
+        heading,
+        ...scope,
+        ...details.filter((line) => line !== 'Option: To be confirmed'),
+      ].join('\n')
+    : brief
   const dates = p.history
     .filter((h) => h.decision === 'approve')
     .map(
@@ -357,9 +489,13 @@ export function makeBrief(p: PrivateState) {
     )
   return {
     brief:
-      brief +
+      main +
       (dates.length ? '\n\nApproved decisions\n' + dates.join('\n') : ''),
-    checklist: 'Checklist\n' + (list ?? ''),
+    checklist: [
+      'Checklist',
+      ...scope.map((line) => '[x] ' + line),
+      list ?? '',
+    ].join('\n'),
   }
 }
 export function transition(
@@ -370,6 +506,9 @@ export function transition(
 ) {
   if (p.final?.confirmedAt)
     throw new Invalid('This brief is already confirmed.', 409)
+  // An unresolved draft sent by the old workflow can be replaced, never signed.
+  if (cmd.action === 'revise' && p.final && !validFinal(p) && requested(p))
+    p.final = null
   if (p.final && !['wrong', 'confirm', 'ask', 'answer'].includes(cmd.action))
     throw new Invalid('Wait for the client to review the brief.', 409)
   switch (cmd.action) {
@@ -412,7 +551,22 @@ export function transition(
     case 'follow':
       follow(p, cmd.target, cmd.text)
       break
+    case 'revise':
+      revise(p, cmd)
+      break
     case 'manual':
+      if (manualChanges.some((x) => x.pointId === 'chosen')) {
+        requireThat(
+          !requested(p) &&
+            !p.pending.some(
+              (x) =>
+                x.target === 'chosen' && x.newValue.startsWith('Neither: '),
+            ),
+          'Ask the client to choose on the revised link.',
+        )
+        p.chosen = null
+        p.acceptedRevision = undefined
+      }
       requireThat(
         manualChanges.length,
         'Confirm the option or answer with the client before pasting their reply.',
@@ -435,11 +589,15 @@ export function transition(
         !p.questions.length || !!p.sent || !!p.manual,
         'Wait for the reply to your questions.',
       )
-      p.final = { ...makeBrief(p), sentAt: now }
+      requireThat(
+        currentChoice(p),
+        'Wait for an approved choice from the current options.',
+      )
+      p.final = { ...makeBrief(p), revision: p.revision, sentAt: now }
       break
     case 'confirm':
       requireThat(
-        p.final && !p.threads.some((t) => !t.answer),
+        p.final && validFinal(p) && !p.threads.some((t) => !t.answer),
         'Read the current brief and wait for open questions.',
       )
       p.final.confirmedAt = now

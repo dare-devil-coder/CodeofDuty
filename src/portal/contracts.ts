@@ -19,6 +19,7 @@ export const submission = z
     review: z.array(feedback).max(48),
     answers: z.array(z.object({ id, value: note.min(1) }).strict()).max(24),
     choice: option,
+    revision: version.optional(),
     request: note,
     extra: note,
   })
@@ -92,6 +93,13 @@ export const operation = z.discriminatedUnion('action', [
       reply: z.string().trim().min(1).max(4000),
     })
     .strict(),
+  z
+    .object({
+      ...edit,
+      action: z.literal('revise'),
+      additions: z.tuple([line, line]),
+    })
+    .strict(),
   z.object({ ...edit, action: z.literal('send') }).strict(),
   z.object({ ...edit, action: z.literal('confirm') }).strict(),
   z.object({ ...edit, action: z.literal('wrong'), text: note.min(1) }).strict(),
@@ -127,6 +135,7 @@ export type Decision = Proposal & {
 export type Final = {
   brief: string
   checklist: string
+  revision?: number
   sentAt: string
   confirmedAt?: string
 }
@@ -137,16 +146,22 @@ export type PublicState = {
   message: string
   facts: { id: string; text: string }[]
   questions: Omit<Question, 'pointId' | 'category'>[]
+  revision?: number
+  approvedRequest?: string
   options: Draft['options']
   threads: Thread[]
   sent: Submission | null
   final: Final | null
+  canConfirm?: boolean
   round: number
-  previous?: Pick<Submission, 'review' | 'choice' | 'request'>
+  previous?: Pick<Submission, 'review'> &
+    Partial<Pick<Submission, 'choice' | 'request'>>
 }
 export type PrivateState = Omit<PublicState, 'questions'> & {
   questions: Question[]
   points: Point[]
+  revisedFor?: string
+  acceptedRevision?: number
   chosen: Draft['chosen']
   pending: Proposal[]
   history: Decision[]
@@ -157,3 +172,10 @@ export type PrivateState = Omit<PublicState, 'questions'> & {
 }
 export type Snapshot = { version: number; project: PrivateState | PublicState }
 export type Created = { freelancer: string; client: string; expires: number }
+
+export function splitRequest(text: string) {
+  const [required, ...rest] = text.split(
+    /(?:^|[,.;]\s*|\s+)(?:(?:but|and)\s+)?(?:without|no|excluding|(?:i |we )?(?:do not|don['’]t) (?:include|want|need)|not including|not)\s+/i,
+  )
+  return { required: required.trim(), excluded: rest.join(', ').trim() }
+}

@@ -237,11 +237,35 @@ it('handles neither, corrections, rejected changes and unknowns without a silent
       change: change.id,
       decision: change.newValue === 'No chat' ? 'reject' : 'approve',
     })
+  await update(f, { action: 'send' }, 400)
+  await update(c, { action: 'confirm' }, 400)
+  expect((await get(f)).chosen).toBeNull()
+  await update(f, {
+    action: 'revise',
+    additions: ['Email receipt', 'SMS receipt'],
+  })
+  await update(c, {
+    action: 'submit',
+    submission: {
+      ...packet,
+      answers: [],
+      choice: 'A',
+      request: '',
+      extra: '',
+      revision: 1,
+    },
+  })
+  for (const change of (await get(f)).pending)
+    await update(f, {
+      action: 'decide',
+      change: change.id,
+      decision: 'approve',
+    })
   const waiting = await update(f, { action: 'send' })
   expect(waiting.final?.brief).toContain('To be confirmed')
   expect(waiting.final?.brief).not.toContain('No chat')
   expect(waiting.final?.brief).toContain('Only one contact form')
-  expect(waiting.chosen).toBeNull()
+  expect(waiting.chosen).toBe('A')
   await update(c, { action: 'wrong', text: 'The delivery date is wrong.' })
   const mismatch = await get(f)
   expect(mismatch.status).toBe('Needs your answer')
@@ -254,7 +278,7 @@ it('handles neither, corrections, rejected changes and unknowns without a silent
   })
   await update(f, {
     action: 'follow',
-    target: mismatch.questions[0].pointId,
+    target: before.questions[0].pointId,
     text: 'What exact day works?',
   })
   await update(c, { action: 'confirm' }, 400)
@@ -544,4 +568,169 @@ it('requires every fact and rejects a budget change supplied by a client as a pr
     403,
   )
   expect((await get(f)).history).toHaveLength(0)
+})
+
+it('keeps Neither in the working brief and rejects old or pasted choices after revision', async () => {
+  const { make } = fixture()
+  const { c, f, update, get } = await make()
+  const p = await get(c)
+  const request = 'Online payments without customer accounts'
+  const packet = {
+    review: p.facts.map(({ id }) => ({ id, correct: true, comment: '' })),
+    answers: [{ id: p.questions[0].id, value: '20 January' }],
+    choice: 'neither',
+    request,
+    extra: '',
+  }
+  await update(c, { action: 'submit', submission: packet })
+  for (const change of (await get(f)).pending)
+    await update(f, {
+      action: 'decide',
+      change: change.id,
+      decision: 'approve',
+    })
+  const approved = await get(f)
+  expect(approved.chosen).toBeNull()
+  const { makeBrief } = await import('../portal/project')
+  const output = makeBrief(approved)
+  expect(output.brief.split('Approved decisions')[0]).toContain(
+    'Neither A nor B: changes requested',
+  )
+  for (const text of [
+    output.brief.split('Approved decisions')[0],
+    output.checklist,
+  ]) {
+    expect(text).toContain('Required: Online payments')
+    expect(text).toContain('Excluded: customer accounts')
+  }
+  await update(f, { action: 'manual', reply: 'B' }, 400)
+  const revision = {
+    action: 'revise',
+    additions: ['Menu', 'Menu and delivery'],
+  }
+  await update(
+    f,
+    { ...revision, additions: ['Payment processing', 'Customer accounts'] },
+    400,
+  )
+  await update(
+    f,
+    { ...revision, additions: ['Menu without online payments', 'Delivery'] },
+    400,
+  )
+  await update(f, revision)
+  await update(f, { action: 'manual', reply: 'A' }, 400)
+  const choice = { ...packet, answers: [], choice: 'A', request: '' }
+  await update(c, { action: 'submit', submission: choice }, 400)
+  await update(c, { action: 'submit', submission: { ...choice, revision: 1 } })
+  const old = (await get(f)).pending.find((x) => x.target === 'chosen')!
+  await update(f, { action: 'decide', change: old.id, decision: 'approve' })
+  const waiting = await update(f, { action: 'send' })
+  expect(waiting.final?.brief).toContain('Option A')
+  await update(c, { action: 'wrong', text: 'Please change the delivery plan.' })
+  const thread = (await get(f)).threads.at(-1)!
+  await update(f, {
+    action: 'answer',
+    thread: thread.id,
+    text: 'I will revise both.',
+  })
+  await update(f, { ...revision, additions: ['Menu page', 'Delivery dates'] })
+  await update(
+    f,
+    { action: 'decide', change: old.id, decision: 'approve' },
+    400,
+  )
+  await update(
+    c,
+    { action: 'submit', submission: { ...choice, revision: 1 } },
+    400,
+  )
+  await update(f, { action: 'send' }, 400)
+  await update(c, { action: 'confirm' }, 400)
+})
+it('blocks final delivery for a pasted answer without an approved option', async () => {
+  const { make } = fixture()
+  const { f, update } = await make()
+  const p = await update(f, { action: 'manual', reply: 'B' })
+  await update(f, {
+    action: 'decide',
+    change: p.pending[0].id,
+    decision: 'reject',
+  })
+  await update(f, { action: 'send' }, 400)
+})
+
+it('invalidates a previously approved B on Neither and protects an already confirmed project', async () => {
+  const { make } = fixture()
+  const { get, f, c, update } = await make()
+  const p = await get(c)
+  const packet = {
+    review: p.facts.map(({ id }) => ({ id, correct: true, comment: '' })),
+    answers: [{ id: p.questions[0].id, value: '21 May' }],
+    choice: 'B',
+    request: '',
+    extra: '',
+  }
+  async function approveAll() {
+    for (const item of (await get(f)).pending)
+      await update(f, {
+        action: 'decide',
+        change: item.id,
+        decision: 'approve',
+      })
+  }
+  await update(c, { action: 'submit', submission: packet })
+  await approveAll()
+  expect((await get(f)).chosen).toBe('B')
+  await update(c, {
+    action: 'submit',
+    submission: {
+      ...packet,
+      choice: 'neither',
+      request: 'Take online payments, but no customer accounts',
+    },
+  })
+  await approveAll()
+  expect((await get(f)).chosen).toBeNull()
+  await update(f, { action: 'send' }, 400)
+  const revise = {
+    action: 'revise',
+    additions: ['Basic menu', 'Weekly offers'],
+  }
+  const next = await update(f, revise)
+  for (const option of next.options) {
+    expect(option.includes).toContain('Take online payments')
+    expect(option.notIncluded).toEqual(['customer accounts'])
+  }
+  await update(c, {
+    action: 'submit',
+    submission: { ...packet, revision: 1, answers: [] },
+  })
+  await update(f, { action: 'send' }, 400)
+  await approveAll()
+  await update(f, { action: 'send' })
+  await update(c, { action: 'confirm' })
+  const signed = await get(f)
+  await update(
+    f,
+    { ...revise, additions: ['Special offers', 'Newsletter'] },
+    409,
+  )
+  expect(await get(f)).toEqual(signed)
+})
+it('rejects confirmation of an old unresolved draft even with a fresh project version', async () => {
+  const { make, sql } = fixture()
+  const { get, c, update } = await make()
+  const state = await get(c)
+  const legacy = {
+    brief: 'Option: To be confirmed',
+    checklist: 'Checklist',
+    sentAt: new Date().toISOString(),
+  }
+  sql
+    .prepare("UPDATE projects SET body=json_set(body,'$.final',json(?))")
+    .run(JSON.stringify(legacy))
+  expect((await get(c)).canConfirm).toBe(false)
+  await update(c, { action: 'confirm' }, 400)
+  expect((await get(c)).version).toBe(state.version)
 })
