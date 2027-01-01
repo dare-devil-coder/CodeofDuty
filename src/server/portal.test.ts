@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { it, expect } from 'vitest'
 import { sample, options, example } from '../logic/sample'
 import { portal } from './portal'
-import type { PrivateState } from '../portal/contracts'
+import { splitRequest, type PrivateState } from '../portal/contracts'
 
 function fixture() {
   const sql = new DatabaseSync(':memory:')
@@ -618,6 +618,21 @@ it('keeps Neither in the working brief and rejects old or pasted choices after r
     { ...revision, additions: ['Menu without online payments', 'Delivery'] },
     400,
   )
+  for (const addition of [
+    'Require every buyer to register and sign in',
+    'Menu with mandatory user profiles',
+    'Cake menu and account login',
+    'Create a login for every buyer',
+    'Sign-up before checkout',
+    'Member registration',
+    'Cash on delivery only',
+  ]) {
+    await update(
+      f,
+      { ...revision, additions: [addition, 'Menu and delivery'] },
+      400,
+    )
+  }
   await update(f, revision)
   await update(f, { action: 'manual', reply: 'A' }, 400)
   const choice = { ...packet, answers: [], choice: 'A', request: '' }
@@ -733,4 +748,118 @@ it('rejects confirmation of an old unresolved draft even with a fresh project ve
   expect((await get(c)).canConfirm).toBe(false)
   await update(c, { action: 'confirm' }, 400)
   expect((await get(c)).version).toBe(state.version)
+})
+
+it.each([
+  [
+    'Accept online payments. Customers should not need to sign up.',
+    'Accept online payments',
+    'sign up',
+  ],
+  [
+    'Online payments, but buyers should not have to register',
+    'Online payments',
+    'register',
+  ],
+  [
+    'Customers should not need to sign up. Accept online payments.',
+    'Accept online payments',
+    'sign up',
+  ],
+  [
+    'Take payments without customer accounts and no order tracking',
+    'Take payments',
+    'customer accounts, order tracking',
+  ],
+  [
+    'Online payments without customer accounts',
+    'Online payments',
+    'customer accounts',
+  ],
+  [
+    'Online payments. Customer accounts should not be required.',
+    'Online payments',
+    'Customer accounts',
+  ],
+  [
+    'Accept cards; shoppers must not be forced to log in.',
+    'Accept cards',
+    'log in',
+  ],
+  [
+    "Online payments, and customers shouldn't have to create accounts.",
+    'Online payments',
+    'create accounts',
+  ],
+  [
+    'No logins, but include online payments',
+    'include online payments',
+    'logins',
+  ],
+  ['Show our menu, prices and hours.', 'Show our menu, prices and hours', ''],
+  [
+    'Online payments without requiring customers to create accounts',
+    'Online payments',
+    'create accounts',
+  ],
+  [
+    'No customer accounts. Online payments required.',
+    'Online payments required',
+    'customer accounts',
+  ],
+  ['Customers should not need to sign up.', '', 'sign up'],
+  [
+    'Online payments, but no customer accounts',
+    'Online payments',
+    'customer accounts',
+  ],
+])(
+  'keeps whole requirements and exclusions for %s',
+  (request, required, excluded) => {
+    expect(splitRequest(request)).toEqual({ required, excluded })
+  },
+)
+
+it('checks both revised options for equivalent wording and permits guest checkout', async () => {
+  const { make } = fixture()
+  const { get, c, f, update } = await make()
+  const p = await get(c)
+  await update(c, {
+    action: 'submit',
+    submission: {
+      review: p.facts.map(({ id }) => ({ id, correct: true, comment: '' })),
+      answers: [{ id: p.questions[0].id, value: '12 November' }],
+      choice: 'neither',
+      request: 'Accept online payments. Customers should not need to sign up.',
+      extra: '',
+    },
+  })
+  for (const item of (await get(f)).pending)
+    await update(f, { action: 'decide', change: item.id, decision: 'approve' })
+  const before = await get(f)
+  for (const addition of [
+    'Require every buyer to register and sign in',
+    'Mandatory customer accounts',
+    'Member logins',
+    'Only registered users may order',
+    'Force buyers to log in',
+    'Users must create a profile',
+    'Card payments are disabled',
+    'Cash only',
+  ]) {
+    await update(
+      f,
+      { action: 'revise', additions: ['Cake menu', addition] },
+      400,
+    )
+  }
+  expect((await get(f)).options).toEqual(before.options)
+  const revised = await update(f, {
+    action: 'revise',
+    additions: ['Cake menu', 'Guest checkout and delivery'],
+  })
+  for (const o of revised.options) {
+    expect(o.includes).toContain('Accept online payments')
+    expect(o.notIncluded).toEqual(['sign up'])
+  }
 })

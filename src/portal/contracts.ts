@@ -173,9 +173,52 @@ export type PrivateState = Omit<PublicState, 'questions'> & {
 export type Snapshot = { version: number; project: PrivateState | PublicState }
 export type Created = { freelancer: string; client: string; expires: number }
 
+// Separate complete clauses before reading negatives. A new sentence can
+// introduce a requirement again, even after a sentence about exclusions.
 export function splitRequest(text: string) {
-  const [required, ...rest] = text.split(
-    /(?:^|[,.;]\s*|\s+)(?:(?:but|and)\s+)?(?:without|no|excluding|(?:i |we )?(?:do not|don['’]t) (?:include|want|need)|not including|not)\s+/i,
+  const required: string[] = []
+  const excluded: string[] = []
+  // Consume the subject and modal together so "Customers should" never
+  // becomes a separate deliverable in the brief.
+  const subject =
+    /(?:(?:i|we|users?|customers?|clients?|buyers?|shoppers?|visitors?|people|they)\s+)?/
+  const negation =
+    /(?:(?:should|must|do|does|will|would)\s+not|(?:should|must|do|does|would)n['’]t|won['’]t)\s+/
+  const verb =
+    /(?:need to|have to|be (?:required|forced) to|include|want|need|require)/
+  const marker = /(?:^|,\s*|\s+)(?:(?:but|and)\s+)?/
+  const negative = new RegExp(
+    marker.source +
+      '(?:without|no|excluding|not including|not|' +
+      subject.source +
+      negation.source +
+      verb.source +
+      ')\\s+',
+    'i',
   )
-  return { required: required.trim(), excluded: rest.join(', ').trim() }
+  const optional =
+    /^(.+?)\s+(?:(?:should|must|will)\s+)?(?:is |are )?not (?:be )?(?:required|necessary|needed|mandatory|included|allowed)$/i
+  for (const part of text.split(
+    /[.;!?\n]+|,?\s+but\s+|,\s*(?=(?:and\s+)?(?:include|add|enable|accept|allow)\b)/i,
+  )) {
+    const clause = part.trim().replace(/^(?:and|but)\s+/i, '')
+    if (!clause) continue
+    const omitted = clause.match(optional)
+    if (omitted) {
+      excluded.push(omitted[1])
+      continue
+    }
+    const [positive, ...negatives] = clause.split(negative)
+    if (positive.trim()) required.push(positive.trim())
+    for (const phrase of negatives) {
+      const item = phrase
+        .trim()
+        .replace(
+          /^(?:requiring|forcing|making)\s+(?:(?:customers?|buyers?|users?|people|shoppers?|visitors?)\s+(?:to\s+)?)?/i,
+          '',
+        )
+      if (item) excluded.push(item)
+    }
+  }
+  return { required: required.join(', '), excluded: excluded.join(', ') }
 }

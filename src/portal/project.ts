@@ -382,6 +382,55 @@ export function currentChoice(p: PrivateState) {
 function validFinal(p: PrivateState) {
   return currentChoice(p) && (p.final?.revision ?? 0) === (p.revision ?? 0)
 }
+const commonWords = new Set([
+  'with',
+  'the',
+  'and',
+  'for',
+  'from',
+  'want',
+  'need',
+  'please',
+  'online',
+  'customer',
+  'user',
+  'buyer',
+  'shopper',
+  'client',
+  'visitor',
+  'people',
+  'should',
+  'must',
+  'every',
+  'require',
+  'required',
+  'create',
+  'allow',
+  'include',
+  'have',
+  'make',
+  'use',
+])
+function scopeTerms(value: string) {
+  const text = value.normalize('NFKC').toLowerCase().replace(/[-_]+/g, ' ')
+  const words = (text.match(/[a-z0-9]+/g) ?? [])
+    .map((word) => word.replace(/s$/, ''))
+    .filter((word) => word.length > 2 && !commonWords.has(word))
+  if (
+    /\b(?:accounts?|profiles?|memberships?|members? only|register(?:s|ed|ing)?|registrations?|(?:sign|log)\s*(?:in|up)s?|signing (?:in|up)|logging in|credentials?|authenticated users?)\b/.test(
+      text,
+    )
+  )
+    words.push('account')
+  if (
+    /\b(?:payments?|pay(?:ing)? online|online checkout|card processing|payment gateways?)\b/.test(
+      text,
+    )
+  )
+    words.push('payment')
+  return words
+}
+
 function revise(p: PrivateState, cmd: Extract<Edit, { action: 'revise' }>) {
   const request = requested(p)
   requireThat(
@@ -390,32 +439,24 @@ function revise(p: PrivateState, cmd: Extract<Edit, { action: 'revise' }>) {
   )
   const { additions } = cmd
   const { required, excluded } = splitRequest(request)
-  // Compare significant words so "customer accounts" also covers "account login".
-  const terms = (s: string) =>
-    (s.toLowerCase().match(/[a-z0-9]+/g) ?? []).map((w) => w.replace(/s$/, ''))
-  const sharedWords = new Set([
-    'with',
-    'the',
-    'and',
-    'for',
-    'from',
-    'want',
-    'need',
-    'please',
-    'online',
-    'customer',
-  ])
-  const excludedTerms = new Set(
-    terms(excluded).filter((word) => !sharedWords.has(word)),
-  )
+  // Match the activity as well as literal words. For example, requiring
+  // registration still creates an account even when neither noun is repeated.
+  const excludedTerms = new Set(scopeTerms(excluded))
+  const needsPayment = scopeTerms(required).includes('payment')
+  const offlineOnly =
+    /\b(?:(?:cash(?: on delivery)?|offline|in[ -]store|in person)[ -]only|only (?:accept )?cash)\b/i
+  const disablesPayments =
+    /\b(?:(?:payment|checkout|card processing)s? (?:is |are )?(?:disabled|unavailable|offline|removed)|(?:disable|remove|skip) (?:online |card )?payments?)\b/i
   const conflictsWithRequest = (value: string) =>
-    terms(value).some((word) => word.length > 2 && excludedTerms.has(word))
+    scopeTerms(value).some((word) => excludedTerms.has(word))
   requireThat(
     (required || excluded) &&
       !conflictsWithRequest(required) &&
       !additions.some(
         (value) =>
           conflictsWithRequest(value) ||
+          (needsPayment &&
+            (offlineOnly.test(value) || disablesPayments.test(value))) ||
           /\b(no|without|exclude|except|not)\b/i.test(value),
       ) &&
       additions[0].toLowerCase() !== additions[1].toLowerCase(),

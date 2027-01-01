@@ -552,6 +552,16 @@ test('cake shop revises Neither and confirms a fresh option on a phone', async (
       f.getByRole('button', { name: 'Send for final confirmation' }),
     ).toBeDisabled()
     await f.getByLabel('Option A adds').fill('Cake menu')
+    await f
+      .getByLabel('Option B adds')
+      .fill('Require every buyer to register and sign in')
+    await click(f, 'Send revised options')
+    await expect(f.getByRole('alert')).toContainText(
+      'keep excluded items out of both',
+    )
+    await expect(
+      f.getByRole('button', { name: 'Send for final confirmation' }),
+    ).toBeDisabled()
     await f.getByLabel('Option B adds').fill('Cake menu and delivery calendar')
     await click(f, 'Send revised options')
     await expect(
