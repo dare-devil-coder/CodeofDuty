@@ -56,7 +56,7 @@ export function sampleReply(d: Draft) {
       : [],
   )
 }
-export function share(d: Draft) {
+export function share(d: Draft, prompts = ranked(d.points)) {
   return [
     'Which option would you prefer?',
     ...d.options.map((o) =>
@@ -67,7 +67,7 @@ export function share(d: Draft) {
       ].join('\n'),
     ),
     'Please reply with A or B and answer these questions:',
-    ...ranked(d.points),
+    ...prompts,
     ...d.conflicts.map((c) => c.reason),
   ].join('\n\n')
 }

@@ -1,108 +1,65 @@
-# BriefReady
+# BriefReady v2
 
-Turn a made-up client message into two editable website options. Check the client's own words, preview a reply, then approve and copy a brief and checklist.
+[Open the two-device workspace](https://briefready-v2.briefready-studio-4187.workers.dev) · [Demo and manual checks](DEMO.md) · [Backup recording](demo/BriefReady-v2.mp4)
+
+A freelancer checks a client's message against the original words. The client corrects details, asks questions and picks an option on a phone. Only the freelancer can approve proposed edits. Only the client can sign off. Use made-up data only.
 
 ## Run on Windows
 
-Use Node 24, npm, Git and PowerShell. From the repository root:
+Use Node 22.18+ or 24 and npm. From the client-portal checkout run these PowerShell commands.
 
-```powershell
-npm ci
-Copy-Item .dev.vars.example .dev.vars # First setup only. Add your private Gemini key in .dev.vars.
-npx playwright install chromium
-npm run dev
-# Stop the server with Ctrl+C before running checks.
-npm test
-npm run build
-npm run test:e2e
-```
+    npm ci
+    npm run cf-typegen
+    npx wrangler d1 migrations apply briefready-v2 --local
+    npm run dev
 
-Open the address printed by Vite. **Sample result** runs the bakery example without a key, including the reply in DEMO.md. It recognises the sample date and simple A/B choices. Use the real service for other messages.
+Open http://localhost:3000. Sample result works without Gemini. For real analysis, create a private .dev.vars file with the GEMINI_API_KEY variable using your editor. Keep it out of Git. Restart the dev server. Use the same hostname for both windows.
 
-If your key is already in your private shell environment, you can also create the local Worker file this way.
+    npx playwright install chromium
+    npx tsc --noEmit
+    npm run build
+    npm test
+    npm run test:e2e
 
-```powershell
-if (!$env:GEMINI_API_KEY) { throw 'Set GEMINI_API_KEY in your private environment first.' }
-Set-Content -Path .dev.vars -Value ('GEMINI_API_KEY=' + $env:GEMINI_API_KEY)
-```
+Use the local migration before browser tests. Playwright starts preview on port 4187. To test the deployed app with real Gemini, use synthetic data and run in a new PowerShell session.
 
-Restart development after changing secrets. For an optional model override set GEMINI_MODEL in the server environment. The default is gemini-3.1-flash-lite. A model-not-found response selects gemini-3.5-flash-lite on retry. Use only free-tier access.
+    $env:LIVE_URL='https://briefready-v2.briefready-studio-4187.workers.dev'
+    $env:REAL_AI='1'
+    npm run test:e2e -- tests/portal.spec.ts
 
-## What happens
+Set BACKUP_DEMO to 1 and filter with -g 'sign off' for paced desktop and phone recordings. Keep raw browser artifacts private. The included side-by-side recording uses a temporary test project that was deleted after the run.
 
-1. Paste a message or load the offline sample. The original remains visible.
-2. Gemini returns typed data. Code compares quotes with masked input, checks words and numbers, and looks for uncertainty in the relevant clause.
-3. Review eight categories. Missing categories get questions. Corrections show the editor label and keep only existing evidence. Changing a label invalidates old proposals.
-4. Edit Basic A and Fuller B. Each list uses one item per line. A suggestion needs a client choice.
-5. Review the top questions and scope. Copy or open an email or WhatsApp draft. You decide when to send.
-6. Paste the reply. The app looks up the saved option, checks evidence and shows old and new values. Approval applies the changes and records the UTC date. A bare B or option B needs no model call.
-7. Copy the brief with a checklist. Open or conflicting details say “To be confirmed”.
+## How to work
 
-TanStack Start runs React on a Cloudflare Worker. Tailwind and CSS handle layout. A single localStorage draft avoids accounts and a database. A fixed conflict rule detects one page plus a separate gallery page. A human checks the meaning because matching words alone cannot prove intent.
+1. At / paste a message. Inspect quotes, correct labels and check unused sentences. Review question order and edit what each suggestion includes and excludes. “Suggestion, not yet chosen” means the client still decides.
+2. Prepare the draft. Copy the client link or show its QR code. WhatsApp and email open drafts you send yourself. Save your private link separately. For an external reply use Paste reply manually and check the proposed edits.
+3. The phone shows one question at a time. Clients can ask for help without submitting a decision. They can return, revise answers, pick neither or report a mistake in the final brief.
+4. Refresh to see a reply. Review old and new values, author and date. Approve, reject or ask again. A vague reply needs a more precise answer. Unresolved items stay “To be confirmed”. Send for final confirmation, then copy the signed brief and checklist. The project retains a dated decision history.
 
-## Main files
+## Choices and limits
 
-- `src/routes/` holds the page, metadata, not-found view and POST /api.
-- `src/components/Flow.tsx` renders seven steps and saves the browser session.
-- `src/shared/types.ts` defines the draft. `src/shared/api.ts` checks input, stored drafts and model output with Zod.
-- `src/logic/brief.ts` checks quotes, ranks questions, detects conflicts and merges approved changes. `sample.ts` holds the offline example and share text.
-- `src/server/handler.ts` handles limits. `ai.ts` contains the prompts and Gemini adapter.
-- `src/styles.css` and `public/mark.svg` provide the paper layout and logo.
-- `vite.config.ts`, `wrangler.jsonc` and `package.json` configure the build, Worker and commands.
-- `tests/flow.spec.ts` checks the browser. Unit tests live next to the logic. `evaluation/run.mjs` runs the saved examples.
-- `DEMO.md` contains the three-minute pitch and ten-minute checks.
+We use a shared D1 row per project so two devices see the same revision. Polling keeps the demo simple. A conditional update checks the revision, expiry and enabled state. An old approval gets a conflict response, so refresh before reviewing again. Zod checks request shapes. Bound SQL parameters, request limits, rate limits and text rendering protect the workflow.
 
-## Server contract
+The Worker generates two independent 32-byte random keys. D1 stores SHA-256 hashes for lookup. /c/ opens only client fields and /f/ opens the private workspace. The browser keeps recoverable links in IndexedDB and uses localStorage for unsent drafts. Clearing browser data can lose the private link. Anyone holding a link can use its role. Keep it out of screenshots, chat logs and shared browser history. Links expire after 14 days. Disable cuts access. Delete removes the project row. Expired rows can be cleared on later creation, so expiry is not a promise of immediate erasure.
 
-Send application/json to POST /api with one action. All requests include message. The browser keeps the unmasked original.
+Cloudflare stores project text and decisions on the server. Phone and email masking applies before sending text to Gemini. Other identifying details may remain. Model output can miss facts. We verify quotes, numbers and important words, handle uncertainty locally and require human approval. There is no identity check behind a link. Use synthetic examples only.
 
-| Action | Extra input | Response |
-| --- | --- | --- |
-| analyse | None | points with ids, labels and quotes, unused sentences and conflicts |
-| suggestOptions | points | options A and B with name, includes and notIncluded |
-| readReply | points, options, reply | changes with pointId, oldValue, newValue and quote |
+## Deployment
 
-Errors return an error string. The service checks 4,000 characters per message or reply, 64,000 bytes for declared body size, and 12 requests per IP per minute within one Worker instance. The counter can reset on restart. Model calls time out at 16 seconds per attempt. Invalid output gets one retry. A 429 asks you to wait. Sample result still works offline once the page loads.
+The v2 Worker and D1 database use the name briefready-v2. The DB binding in wrangler.jsonc points to the v2 database. For a separate account create a free D1 database and set your own database ID. Sign in with Wrangler and provision GEMINI_API_KEY through the encrypted Worker secret prompt. Never put its value in the config.
 
-## Privacy and limits
+    npx wrangler d1 migrations apply briefready-v2 --remote
+    npm run build
+    npx wrangler deploy --name briefready-v2 --keep-vars
 
-Use **made-up data only**. Raw drafts stay in browser storage until cleared or overwritten. Clear removes the current draft. Storage can be blocked. The Worker receives your text and masks common email and telephone formats before Gemini. Masking can miss personal details. Google may use free-tier content to improve products. Copy and sharing include the text you see. Review all AI suggestions and recipients first.
+## Where to look
 
-The app handles English website briefs. Future work could include more conflict rules, other languages and document export. It has no sign-in or shared database.
+- src/routes and src/components hold the original editor and both project screens.
+- src/logic checks evidence, missing details, question priority and manual replies.
+- src/portal contains validation, shared types and project decisions.
+- src/server handles Gemini, role checks and D1. migrations creates the table.
+- tests holds Playwright scenarios. Unit tests sit beside the code.
+- evaluation/run.mjs checks 20 synthetic messages. Set BRIEFREADY_EVAL to v2 and run node --env-file=.dev.vars evaluation/run.mjs locally. Results are cached under evaluation/results/v2. Run node evaluation/audit.mjs for the stricter evidence check. Use LIVE_URL with node evaluation/questions.mjs for five business examples.
+- PLAN.md records the baseline and release checks. PROMPT_CLIENT.md contains the requirements.
 
-## Checks
-
-```powershell
-npm run build
-npx tsc --noEmit
-npm test
-npm run test:e2e
-node evaluation/run.mjs
-```
-
-Playwright starts a production preview on 127.0.0.1 port 4187. Close older previews before rebuilding. For real Gemini, run the following in a new session with the private environment loaded. Leave LIVE_URL unset for a local Worker. Browser tests click sharing links with navigation cancelled, so no message is sent. They edit option B to check that changes survive.
-
-```powershell
-$env:REAL_AI='1'
-$env:LIVE_URL=Read-Host 'Deployed HTTPS URL'
-npm run test:e2e -- -g 'all seven' --output=artifacts/real
-```
-
-The evaluation cases are **AI-drafted, needs my review**. Each expected phrase counts once if present in the text of a non-missing point with an exact supporting quote. Results go to evaluation/results with a 12.5-second pause before each fresh request. Reruns skip saved cases. With the original 20 cases the measured score was 50/50 phrases and 0 unsupported quotes among 28 Confirmed points. This is an automated phrase check on a small sample. A person should still review the labels.
-
-## Free Cloudflare deployment
-
-From this folder, sign in to the intended account, verify it and publish the built Worker. Use the same private environment as above. Never put a secret into a VITE variable. The first deployment can show Sample result until the secret is set.
-
-```powershell
-npx wrangler login
-npx wrangler whoami
-npm run build
-npx wrangler deploy --dry-run
-npx wrangler deploy
-if ($LASTEXITCODE -eq 0 -and $env:GEMINI_API_KEY) {
-  $env:GEMINI_API_KEY | npx wrangler secret put GEMINI_API_KEY
-}
-```
-
-Use the resulting workers.dev URL for the live Playwright command and the manual run. Keep .dev.vars, dist/server and all local secrets out of Git.
+The 20 examples have AI-drafted expectations awaiting independent review. The initial v2 run found 48 of 50 target phrases. No invalid evidence was found among 45 Confirmed items. Phrase coverage cannot measure every interpretation.

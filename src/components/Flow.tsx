@@ -1,4 +1,6 @@
 // Seven-step editor. Save one snapshot so the step and draft always match.
+import { LinkSetup, SavedProjects } from './LinkSetup'
+import { draftQuestions } from '../logic/questions'
 import { useEffect, useRef, useState } from 'react'
 import {
   approve,
@@ -99,7 +101,8 @@ export default function Flow() {
   useEffect(() => {
     if (!ready) return
     try {
-      if (!state.draft.message && !step) localStorage.removeItem(storage)
+      if (step === 6 || (!state.draft.message && !step))
+        localStorage.removeItem(storage)
       else localStorage.setItem(storage, JSON.stringify(state))
     } catch {
       setWarning('Cannot save on this device. Keep this tab open.')
@@ -191,6 +194,7 @@ export default function Flow() {
       points,
       conflicts: conflicts(points),
       unused: unused(d.message, points),
+      prompts: undefined,
       // A correction makes previously generated suggestions stale.
       options: [],
       chosen: null,
@@ -198,7 +202,15 @@ export default function Flow() {
       approvedOn: undefined,
     })
   }
-  const outgoing = share(d)
+  const prompts = (d.prompts ?? draftQuestions(d.message, d.points)).map((q) =>
+    typeof q === 'string'
+      ? { pointId: '', text: q }
+      : { pointId: q.pointId, text: q.text },
+  )
+  const outgoing = share(
+    d,
+    prompts.map((q) => q.text),
+  )
   const next = () => {
     if (step === 0 && d.points.length) return move(1)
     if (step === 0) return request('analyse')
@@ -244,7 +256,7 @@ export default function Flow() {
             className="clear"
             disabled={busy || !ready}
             onClick={() => {
-              if (window.confirm('Clear this message and all saved work?')) {
+              if (window.confirm('Clear this draft? Shared projects have their own delete button.')) {
                 move(0, empty, false)
                 setWarning('')
               }
@@ -296,6 +308,7 @@ export default function Flow() {
                     Check what’s clear, flag open questions and prepare two
                     options for your client.
                   </p>
+                  <SavedProjects />
                   <img
                     src="/notes.svg"
                     alt=""
@@ -451,6 +464,11 @@ export default function Flow() {
                   Check the wording before you share. You choose when to send
                   it.
                 </p>
+                <LinkSetup
+                  draft={d}
+                  questions={prompts}
+                  update={(prompts) => edit({ prompts })}
+                />
                 <pre>{outgoing}</pre>
                 <div className="buttons">
                   <a
@@ -519,6 +537,10 @@ export default function Flow() {
                 <p>Approved on {d.approvedOn}</p>
                 <pre>{summary(d)}</pre>
                 <Copy title="Copy brief and checklist" value={summary(d)} />
+                <Copy
+                  title="Copy checklist"
+                  value={summary(d).slice(summary(d).lastIndexOf('Checklist'))}
+                />
               </>
             )}
             {error && <p role="alert">{error}</p>}
@@ -550,7 +572,8 @@ export default function Flow() {
             </div>
           </div>
           <p className="privacy">
-            <strong>Use made-up data only.</strong> Drafts stay in this browser.
+            <strong>Use made-up data only.</strong> Only unsent drafts stay in
+            this browser. Shared projects are stored on the server for 14 days.
             We mask phone numbers and emails before sending text to Google
             Gemini.
           </p>

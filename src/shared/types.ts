@@ -40,4 +40,7 @@ export type Draft = {
   changes: Change[]
   conflicts: Conflict[]
 }
-export type Session = Draft & { approvedOn?: string }
+export type Session = Draft & {
+  prompts?: (string | { text: string; pointId: string })[]
+  approvedOn?: string
+}

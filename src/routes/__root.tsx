@@ -11,12 +11,13 @@ export const Route = createRootRoute({
           'Turn a client message into an agreed project brief and checklist.',
       },
       { charSet: 'utf-8' },
+      { name: 'referrer', content: 'no-referrer' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: 'BriefReady · Project brief builder' },
       {
         name: 'description',
         content:
-          'Turn a client message into two clear options and a checked project brief.',
+          'Prepare two suggestions, review the answers together and confirm a project brief.',
       },
     ],
     links: [
