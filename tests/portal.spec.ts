@@ -182,6 +182,9 @@ test('freelancer and client sign off using separate browsers', async ({
     await pause(2400)
     await click(c, 'Send question')
     await expect(c.getByText(/Can we launch/)).toBeVisible()
+    await expect(
+      c.locator('.dialogue p').filter({ hasText: /Can we launch/ }),
+    ).toBeVisible()
     await click(f, 'Refresh')
     await expect(
       f.getByText('Needs your answer', { exact: true }),
@@ -191,6 +194,9 @@ test('freelancer and client sign off using separate browsers', async ({
       .fill('Yes, if I have your photos on Monday.')
     await pause(2900)
     await click(f, 'Send reply')
+    await expect(
+      f.locator('.dialogue p').filter({ hasText: /photos on Monday/ }),
+    ).toBeVisible()
     await click(c, 'Refresh')
     await expect(c.getByText(/photos on Monday/)).toBeVisible()
     await pause(2500)
