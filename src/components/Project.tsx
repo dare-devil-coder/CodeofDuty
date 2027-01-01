@@ -95,7 +95,13 @@ export default function Project({
   const latest = useRef(-1)
   const owner = role === 'freelancer'
   async function sync(command?: Payload<Edit>, quiet = false) {
-    if (lock.current) return false
+    if (lock.current) {
+      if (!quiet)
+        setError(
+          'Another update is still loading. Wait for it to finish, then try again.',
+        )
+      return false
+    }
     lock.current = true
     if (!quiet) {
       setBusy(true)
@@ -178,7 +184,8 @@ export default function Project({
                 {owner ? project.status : 'Your project'}
               </span>
               <small>
-                Link expires {stamp(project.expires)} · Updates every 15 seconds
+                Expires {stamp(project.expires).split(',')[0]} · Checks every 15
+                seconds
               </small>
             </div>
             <fieldset disabled={busy} className="work-area">

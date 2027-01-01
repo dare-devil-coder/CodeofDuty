@@ -1,28 +1,30 @@
-# BriefReady demo
+# BriefReady on a laptop and phone
 
-## Three minutes
+[Live app](https://briefready-v2.briefready-studio-4187.workers.dev) · [Backup video](demo/BriefReady-v2.mp4)
 
-**0:00–0:25** — “A client wants a cake shop website. Which parts can I promise?” Paste “We need a modern website quickly. Show our menu and let people order cakes.” Click Analyse message. Use Sample result if the service is offline and say the example is saved.
+Pitch for judges — A cake shop says “soon”. The designer needs a date before booking time. BriefReady puts the original words beside the proposed change and lets the client answer on their own phone. Both people can see who agreed to what and when.
 
-**0:25–0:55** — Show the original, the menu quote and the vague words “modern” and “quickly”. Open Check details. Point out unanswered budget and hosting questions. Change a label and show the edit mark. A missing answer has no invented quote.
+## Three-minute demo
 
-**0:55–1:25** — Show Basic and Fuller. Edit the Fuller name. Compare what each includes and excludes. Both are suggestions. Prepare the message, show the questions and use Copy. WhatsApp and Email need a deliberate click.
+Use a laptop and a phone with internet. Use a fictional bakery. Keep the private link off the projector. Use Refresh between turns.
 
-**1:25–2:00** — Add the reply “B. Need it by 20 January.” Preview changes. Point to the old and new choice and deadline, with the client’s evidence. The saved choice is still pending. Approve changes, show the date and edited B, then copy the brief and checklist. Read out one “To be confirmed” item.
-
-**2:00–2:30** — Clear the demo with confirmation. Analyse “We need one page. We also want a separate gallery page.” Show the conflict. Ask which layout the client wants. The app leaves that decision open.
-
-**2:30–3:00** — “What is new? We do not claim to be first. Our demo connects checked client quotes, two editable scopes and an approval step in one place. You can see which words support a change before you accept it.” Mention the small AI-drafted evaluation and the need for human review.
+| Clock | Action |
+|---|---|
+| 0:00–0:30 | Laptop. Paste “We run a cake shop. Show our menu and let people order cakes.” Choose Analyse message. Show the source quotes. If Gemini is unavailable use Sample result and say it is a sample. |
+| 0:30–0:50 | Check details, Review options, Prepare message. Show that the choices are suggestions. Create client link. Scan the client QR with the phone. |
+| 0:50–1:15 | Phone. Check the original, tap Correct on each accurate line. Ask “Can we launch in two weeks?” Laptop. Reply “Yes, if I have your photos on Monday.” Show the reply on the phone. |
+| 1:15–1:45 | Phone. For the date use Other and type “soon”. Choose I'm not sure for another item. Answer remaining questions, choose B, review and send. |
+| 1:45–2:15 | Laptop. Show the old and proposed values. Reject the uncertain change. Approve and ask for a date. Approve clear changes. Phone. Answer “20 January” and submit again. |
+| 2:15–2:45 | Laptop. Approve the date and any remaining agreed items. Send for final confirmation. Phone. Read the brief and press Yes, this is right. |
+| 2:45–3:00 | Laptop. Show Confirmed, the dated history and To be confirmed. Copy the brief and checklist. |
 
 ## Ten-minute manual test
 
-1. **0–1 min** — Open the live site at 360 px. Check the tab title, icon, focus ring and empty-message error. Confirm there is no sideways scroll.
-2. **1–2 min** — Enter the cake message. Click Analyse twice quickly. Check the busy state and one analysis. Compare exact quotes with the original.
-3. **2–3 min** — Inspect all eight categories and unused sentences. Correct one label. Reload and verify the correction remains.
-4. **3–4 min** — Generate two options. Edit a name and both lists. Go Back and forward. Check all edits.
-5. **4–5 min** — Copy the outgoing message into a blank note. Check both options and questions. Inspect WhatsApp and Email drafts without sending.
-6. **5–6 min** — Try an empty reply, then the demo reply. Verify the choice and date changes before approval.
-7. **6–7 min** — Approve and paste the copied brief into a note. Check unresolved details, saved scope, date and checklist.
-8. **7–8 min** — Cancel Clear, then confirm it. Reload. Try the conflict example and check the warning.
-9. **8–9 min** — Disconnect the network after opening the app. Check a failed request preserves your text. Load Sample result and use the example reply.
-10. **9–10 min** — Reconnect, open a made-up URL, return home and check browser errors. Discard made-up drafts. Record any unexpected result.
+1. Minutes 0–2. Try an empty message. Then paste “Show the menu with maybe a gallery. No online payment.” Check the menu is confirmed, the gallery uncertain and payment excluded. Correct a label. Edit both options and add, remove and reorder a question. Keep the original visible.
+2. Minutes 2–3. Reload the draft, check WhatsApp and email drafts without sending. Create a link, save the private one separately and open the client link in a 360 px private window. Check Not opened then Waiting for client. Try the client key on the freelancer route. Expect refusal.
+3. Minutes 3–5. Try Continue before checking all lines. Correct one item with a comment. Ask about an option. Check Needs your answer and reply. Read the thread on the phone. Try an example, Other, I'm not sure and Neither with changes. Add an extra request. Review and send. Reopen the same client link.
+4. Minutes 5–7. Check Client replied. Leave a proposal open and revise the answer on the phone. Try the old approval before refreshing. It must fail. Refresh, reject one change, send back another with a specific question and approve a clear answer. Check the history.
+5. Minutes 7–9. Submit the follow-up and finish review. Check Waiting for final confirmation. Select Something is wrong, send a correction, review it and send again. Confirm on the phone. Check both copies and pending items. Test “Don't choose B” in the manual reply path on a separate draft. It must leave B unselected.
+6. Minutes 9–10. Disable the test link and reopen it. Expect refusal. Test deletion only on a disposable project. Check Clear on a new unsent draft. Inspect the phone for sideways scrolling and both consoles for errors.
+
+For an independent timing check, let a new person use the phone without coaching. Start at link open and stop at confirmation. Write down time, confusing wording and where help was needed. The recorded automated run took 137 seconds and includes deliberate pauses.

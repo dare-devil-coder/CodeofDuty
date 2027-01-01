@@ -144,6 +144,8 @@ function ClientRound({ p, act, token }: ClientProps) {
       .then((name) => {
         if (cancelled) return
         const key = name + '-' + p.round
+        for (let i = 0; i < p.round; i++)
+          localStorage.removeItem(name + '-' + i)
         const saved = JSON.parse(localStorage.getItem(key) || 'null')
         if (
           saved &&
@@ -151,6 +153,22 @@ function ClientRound({ p, act, token }: ClientProps) {
           saved.questions === p.questions.map((q) => q.id).join() &&
           Array.isArray(saved.form?.answers) &&
           Array.isArray(saved.form?.review) &&
+          Number.isInteger(saved.step) &&
+          saved.step >= 0 &&
+          saved.step <= count + 2 &&
+          ['A', 'B', 'neither', ''].includes(saved.form.choice) &&
+          typeof saved.form.request === 'string' &&
+          typeof saved.form.extra === 'string' &&
+          saved.form.answers.every(
+            (a: AnswerSheet['answers'][number], i: number) =>
+              a?.id === p.questions[i]?.id && typeof a.value === 'string',
+          ) &&
+          saved.form.review.every(
+            (r: AnswerSheet['review'][number], i: number) =>
+              r?.id === p.facts[i]?.id &&
+              typeof r.comment === 'string' &&
+              [true, false, null].includes(r.correct),
+          ) &&
           saved.form.answers.length === count &&
           saved.form.review.length === p.facts.length
         ) {
@@ -288,6 +306,12 @@ function ClientRound({ p, act, token }: ClientProps) {
                 : 'Review answers'}
         </p>
         <progress aria-label="Your progress" value={step + 1} max={count + 3} />
+        {step > 0 && (
+          <details>
+            <summary>Your first message</summary>
+            <blockquote>{p.message}</blockquote>
+          </details>
+        )}
         {step === 0 && (
           <>
             <h1 tabIndex={-1}>Here is what we understood</h1>
@@ -481,7 +505,10 @@ function ClientRound({ p, act, token }: ClientProps) {
         {reviewStep && (
           <>
             <h1 tabIndex={-1}>Check your answers</h1>
-            <p>Nothing here is sent until you press Send answers.</p>
+            <p>
+              Answers stay on this device until you press Send answers. Any
+              questions you sent are already in the conversation.
+            </p>
             {form.review.map((r, i) => (
               <article key={r.id}>
                 <strong>{p.facts[i].text}</strong>

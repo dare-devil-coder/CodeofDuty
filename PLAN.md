@@ -17,17 +17,11 @@ Ran production build, npm test (83), mocked browser suite (9, including 360), an
 | 20 synthetic messages with hand-checked expectations | Weak | 50/50 phrase hits cached. Expectations AI-drafted, review needed |
 | Full Playwright flow, demo, pitch, README | Weak | Old two widths pass. Need new two-device script and limits |
 | Backup recording and outside first-time user timing | Missing | No v2 video or outside timing yet |
-| Client link, D1, threads, approval queue, confirmation and QR | Missing | No client routes in baseline |
-- [x] Audit
-- [ ] D1, link and security
-- [ ] Client workflow, review and confirmation
-- [ ] QA, documentation and live deployment
-Next: provision isolated D1 and validate token access.
-- [x] D1 and migrations local and remote. Worker-only secret approved and set. Access suite passed in SQLite and local Worker.
-- [x] Five business message tests passed. Role routes, questions and confirmation implemented.
-- [ ] Two-context run and link-to-approval deployment. V2 address https://briefready-v2.briefready-studio-4187.workers.dev
-Next: verify separate contexts and send the initial release.
-- [x] 02:09:13 real Gemini two-context pass on v2 (before the minute 60 target). D1 approval, suggested question, rejection, option selection and final confirmation, no console errors.
-- [x] Local project revision fixes. 7 SQLite integration tests, separate browser sign-off and 360 px editing/disable flow.
-- [x] 20 fresh Gemini analyses cached (48/50 phrases; 0 invalid of 45 Confirmed). Five real business cases caught an invented quote when evidence was absent. Now 27 distinct prompts across five businesses after a regression test.
-Next: security hardening, review mobile and desktop evidence, record demo, finish docs. Release only briefready-v2.
+
+## Release evidence
+- [x] D1 migrations applied locally and remotely. Worker briefready-v2 only. https://briefready-v2.briefready-studio-4187.workers.dev
+- [x] 02:09:13 first successful two-browser real Gemini sign-off. Before minute 60 from 01:43:18. The later QA session exceeded the original wall-clock target.
+- [x] Client edits, threaded questions, freelancer replies, follow-ups, rejection, approval and dated history. Both final copy actions. QR, recovery, disable, delete and role checks.
+- [x] TypeScript, build, 113 tests and 12 local Playwright checks. Desktop and 360 px screenshots checked. Separate real Gemini video sign-off passed. Full live run had 11 passes and a Gemini 429 on option generation. Isolated live rerun passed in 24.4 seconds with real Gemini and no console errors.
+- [x] 20 real synthetic analyses locally cached. 48/50 phrases and 51/53 stricter checks, 0 invalid of 45 Confirmed. Five business tests, 27 questions. Fixed invented evidence and repeated prompts.
+- [x] README, DEMO and backup video. Outside novice timing awaits a volunteer. Recorded automated run 137 seconds.

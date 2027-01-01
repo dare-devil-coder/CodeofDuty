@@ -98,10 +98,24 @@ export async function portal(request: Request, db: D1Database) {
     const limit = 64000
     if (Number(request.headers.get('content-length')) > limit)
       return fail('This draft is too large. Shorten your answers.', 413)
-    const bytes = await request.arrayBuffer()
-    if (bytes.byteLength > limit)
-      return fail('This draft is too large. Shorten your answers.', 413)
-    const data = operation.parse(JSON.parse(new TextDecoder().decode(bytes)))
+    // Content-Length can be absent on a streamed upload. Stop reading at the same byte limit.
+    const reader = request.body?.getReader()
+    if (!reader) return fail('Send a project or reply.', 400)
+    const buffer = new Uint8Array(limit)
+    let length = 0
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      if (length + value.byteLength > limit) {
+        await reader.cancel()
+        return fail('This draft is too large. Shorten your answers.', 413)
+      }
+      buffer.set(value, length)
+      length += value.byteLength
+    }
+    const data = operation.parse(
+      JSON.parse(new TextDecoder().decode(buffer.subarray(0, length))),
+    )
     if (data.action === 'create') {
       await rate(db, ip, 'create', now, 10)
       await db.prepare('DELETE FROM projects WHERE expires<=?').bind(now).run()

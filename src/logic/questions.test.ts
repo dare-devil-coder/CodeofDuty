@@ -82,3 +82,47 @@ it('does not attribute invented jargon to a client when evidence is absent', () 
   expect(question.text).not.toMatch(/scope|you mentioned/)
   expect(question.text).toMatch(/tutoring/)
 })
+
+it.each([
+  ['Cake shop, customers order cakes', 'flavour', 'cake'],
+  ['Tutor for online lessons', 'lesson', 'subject'],
+  ['Clinic for children', 'visit', 'patient'],
+  ['Gym and fitness classes', 'class', 'trainer'],
+  ['Photographer portfolio', 'project', 'collection'],
+])('makes next actions specific to %s', (message, example, detail) => {
+  const list = draftQuestions(message, complete([]))
+  const features = list.find((q) => q.category === 'features')!
+  expect(features.examples.join(' ').toLowerCase()).toContain(example)
+  expect(
+    list
+      .find((q) => q.category === 'pages')!
+      .examples.join(' ')
+      .toLowerCase(),
+  ).toContain(detail)
+  expect(new Set(list.map((q) => q.category)).size).toBe(list.length)
+})
+it('makes a narrow clarification for a mentioned optional feature', () => {
+  const points = complete([
+    {
+      id: 'p0',
+      text: 'maybe a gallery',
+      category: 'features',
+      quote: 'maybe a gallery',
+      label: 'unclear',
+      editedByUser: false,
+    },
+  ])
+  const q = draftQuestions('A cake shop with maybe a gallery.', points).find(
+    (t) => t.category === 'features',
+  )!
+  expect(q.text).toMatch(/maybe a gallery/)
+  expect(q.examples[0]).toMatch(/include/i)
+  expect(q.examples[1]).toMatch(/leave out/i)
+})
+it('keeps a deadline suggestion separate from client evidence', () => {
+  const gap = draftQuestions('A site for our clinic.', complete([]))[0]
+  expect(gap.suggestion).toMatch(/^Suggestion/)
+  expect(gap.examples).not.toContain(gap.suggestion)
+  expect(clarify('deadline', 'in a bit')).toMatch(/date/i)
+  expect(clarify('budget', 'as little as possible')).toMatch(/spend/i)
+})

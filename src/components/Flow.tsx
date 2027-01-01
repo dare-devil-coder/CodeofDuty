@@ -256,7 +256,7 @@ export default function Flow() {
             className="clear"
             disabled={busy || !ready}
             onClick={() => {
-              if (window.confirm('Clear this message and all saved work?')) {
+              if (window.confirm('Clear this draft? Shared projects have their own delete button.')) {
                 move(0, empty, false)
                 setWarning('')
               }

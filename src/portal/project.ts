@@ -113,7 +113,13 @@ export function publicView(p: PrivateState): PublicState {
     options,
     facts,
     threads,
-    questions,
+    questions: questions.map(({ id, text, why, examples, suggestion }) => ({
+      id,
+      text,
+      why,
+      examples,
+      suggestion,
+    })),
     sent,
     round,
     final,
@@ -128,6 +134,15 @@ function previous(p: PrivateState, id: string) {
   const t = pointOf(p, id)
   return !t || t.label === 'missing' ? 'To be confirmed' : t.text
 }
+function categoryFor(p: PrivateState, id: string) {
+  const field = id.replace(/^detail-/, '')
+  return (
+    pointOf(p, id)?.category ??
+    pointOf(p, field)?.category ??
+    p.questions.find((q) => q.pointId === field)?.category ??
+    'features'
+  )
+}
 function addChange(
   p: PrivateState,
   target: string,
@@ -140,10 +155,7 @@ function addChange(
   p.pending = p.pending.filter((c) => c.target !== target)
   const oldValue = previous(p, target)
   if (oldValue === value && pointOf(p, target)?.label === 'confirmed') return
-  const category =
-    pointOf(p, target)?.category ??
-    p.questions.find((q) => q.pointId === target)?.category ??
-    'features'
+  const category = categoryFor(p, target)
   const proposal: Proposal = {
     id: identifier(),
     target,
@@ -200,7 +212,14 @@ function submit(p: PrivateState, s: Submission, at: string) {
     const q = p.questions.find((q) => q.id === answer.id)!
     if (prev?.answers.some((a) => a.id === q.id && a.value === answer.value))
       continue
-    addChange(p, q.pointId, answer.value, answer.value, at)
+    // The client can correct our phrasing and answer a related question in
+    // the same round. Never silently replace one of those two decisions.
+    const correction = s.review.find((r) => r.id === q.pointId && !r.correct)
+    const target =
+      correction && correction.comment !== answer.value
+        ? 'detail-' + q.pointId
+        : q.pointId
+    addChange(p, target, answer.value, answer.value, at)
   }
   if (s.choice !== prev?.choice || s.request !== prev?.request) {
     addChange(
@@ -228,6 +247,11 @@ function follow(p: PrivateState, target: string, text: string) {
     !p.final && p.questions.length < 24,
     'This round cannot accept more questions.',
   )
+  const sameField = p.questions.some((q) => q.pointId === target)
+  requireThat(
+    p.sent || p.manual || p.round > 0 || p.questions.length < 7 || sameField,
+    'The first round can have at most seven questions. Wait for a reply.',
+  )
   const existing = pointOf(p, target)
   requireThat(
     target === 'chosen' ||
@@ -236,7 +260,7 @@ function follow(p: PrivateState, target: string, text: string) {
       p.pending.some((c) => c.target === target),
     'Select an existing item.',
   )
-  const category = existing?.category ?? 'features'
+  const category = categoryFor(p, target)
   const info = gapQuestion(category, subject(p.message))
   const q: Question = {
     ...info,
@@ -246,6 +270,10 @@ function follow(p: PrivateState, target: string, text: string) {
     id: identifier(),
   }
   // The first batch stays readable. Only new questions are open on the next visit.
+  if (p.manual && !p.sent && p.round === 0) {
+    p.questions = []
+    p.round++
+  }
   p.manual = undefined
   if (p.sent) {
     p.previous = {
@@ -281,10 +309,7 @@ function decide(
         item.newValue === 'A' || item.newValue === 'B' ? item.newValue : null
     } else {
       const point = pointOf(p, item.target)
-      const category =
-        point?.category ??
-        p.questions.find((q) => q.pointId === item.target)?.category ??
-        'features'
+      const category = categoryFor(p, item.target)
       const next: Point = {
         id: item.target,
         category,

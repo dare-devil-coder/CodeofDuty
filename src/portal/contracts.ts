@@ -136,7 +136,7 @@ export type PublicState = {
   status: string
   message: string
   facts: { id: string; text: string }[]
-  questions: Question[]
+  questions: Omit<Question, 'pointId' | 'category'>[]
   options: Draft['options']
   threads: Thread[]
   sent: Submission | null
@@ -144,7 +144,8 @@ export type PublicState = {
   round: number
   previous?: Pick<Submission, 'review' | 'choice' | 'request'>
 }
-export type PrivateState = PublicState & {
+export type PrivateState = Omit<PublicState, 'questions'> & {
+  questions: Question[]
   points: Point[]
   chosen: Draft['chosen']
   pending: Proposal[]

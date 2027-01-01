@@ -9,6 +9,42 @@ export type Question = {
   examples: string[]
   suggestion: string
 }
+// Examples belong to a single business and never become answers unless tapped.
+const contexts: Record<
+  string,
+  { pages: string; actions: string[]; material: string; check: string }
+> = {
+  'cake orders': {
+    pages: 'Cake menu and prices',
+    actions: ['Choose a flavour', 'Request a custom cake', 'Send an order'],
+    material: 'cake photos and prices',
+    check: 'A customer can request a cake',
+  },
+  tutoring: {
+    pages: 'Subjects and fees',
+    actions: ['Book a trial lesson', 'Ask about fees', 'See available times'],
+    material: 'lesson notes and photos',
+    check: 'A parent can book one lesson',
+  },
+  'the clinic': {
+    pages: 'Patient information',
+    actions: ['Request a visit', 'Find opening hours', 'Call reception'],
+    material: 'doctor profiles and photos',
+    check: 'A patient can request a visit',
+  },
+  'the gym': {
+    pages: 'Trainers and classes',
+    actions: ['Join a class', 'Book a trial', 'Compare memberships'],
+    material: 'trainer details and photos',
+    check: 'A member can see the right class time',
+  },
+  'your portfolio': {
+    pages: 'Collections and contact',
+    actions: ['View a project', 'Request a quote', 'Enquire about a shoot'],
+    material: 'project captions and images',
+    check: 'My photos open clearly on a phone',
+  },
+}
 const topics: [RegExp, string][] = [
   [/\b(cakes?|bakery|baking|pastry|cupcakes?)\b/i, 'cake orders'],
   [/\b(tutor\w*|lesson\w*|tuition|maths?)\b/i, 'tutoring'],
@@ -42,7 +78,14 @@ const priority: Category[] = [
   'hosting',
   'upkeep',
 ]
-export function gapQuestion(category: Category, topic: string) {
+export function gapQuestion(category: Category, topic: string, message = '') {
+  const specific = contexts[topic]
+  const task = message.match(
+    /\b(?:book|order|register|pay|download|send|view|show|compare|display|upload)\b[^.;!?\n]{2,54}/i,
+  )?.[0]
+  const exampleTest = task
+    ? 'I can test this on my phone: “' + task.trim() + '”'
+    : specific?.check
   const prompts: Record<Category, [string, string, string[]]> = {
     deadline: [
       'What date should the website for ' + topic + ' be ready?',
@@ -85,10 +128,19 @@ export function gapQuestion(category: Category, topic: string) {
       ['I will update it', 'I want ongoing help'],
     ],
   }
-  const [text, why, examples] = prompts[category]
+  const [text, why, defaults] = prompts[category]
+  let examples = defaults
+  if (category === 'pages' && specific) examples = [specific.pages, ...defaults]
+  if (category === 'features' && specific) examples = specific.actions
+  if (category === 'done' && exampleTest)
+    examples = [exampleTest, 'I can use the whole site on a phone']
+  const reason =
+    category === 'content' && specific
+      ? 'We need someone to prepare the ' + specific.material + '.'
+      : why
   return {
     text,
-    why,
+    why: reason,
     examples,
     suggestion: 'Suggestion only: ' + examples[0] + '.',
   }
@@ -110,7 +162,11 @@ export function draftQuestions(
     )
     const point = open.find((p) => p.label === 'unclear') ?? open[0]
     if (!point) continue
-    const q = gapQuestion(category, topic)
+    const q = gapQuestion(
+      category,
+      topic,
+      message.replace(/\b(?:scope|label|unclear)\b/gi, 'details'),
+    )
     // A model paraphrase is never attributed to the client without direct evidence.
     if (
       point.label === 'unclear' &&
@@ -135,6 +191,26 @@ export function draftQuestions(
         upkeep: 'Who will make these updates?',
       }
       q.text = context + request[category]
+      if (
+        category === 'features' &&
+        /\b(maybe|might|possibly|perhaps|optional|could|not sure)\b/i.test(
+          phrase,
+        )
+      ) {
+        q.text = context + 'Should we include that in the first version?'
+        q.examples = ['Yes, include this', 'No, leave out this item']
+      }
+      if (
+        category === 'pages' &&
+        /\b(modern|clean|professional|simple|stylish)\b/i.test(phrase)
+      ) {
+        q.text = context + 'Which look do you prefer?'
+        q.examples = [
+          'Large photos and a little text',
+          'Mostly words with small photos',
+        ]
+      }
+      q.suggestion = 'Suggestion only: ' + q.examples[0] + '.'
     }
     if (seen.has(q.text)) continue
     seen.add(q.text)
@@ -146,7 +222,7 @@ export const unsure = "I'm not sure"
 export function clarify(category: Category, value: string) {
   if (
     value === unsure ||
-    !/\b(soon|quickly|asap|not too (?:expensive|much)|maybe|around|possibly|cheap|reasonable|modern|affordable|low cost|later|some time|perhaps|roughly|might|probably|flexible|not sure|tbd|not decided|up to you|whenever)\b|\?/i.test(
+    !/\b(soon|quickly|asap|not too (?:expensive|much)|maybe|in a bit|as little as possible|no idea|as soon as possible|some day|sometime|around|possibly|cheap|reasonable|modern|affordable|low cost|later|some time|perhaps|roughly|might|probably|flexible|not sure|tbd|not decided|up to you|whenever)\b|\?/i.test(
       value,
     )
   )

@@ -254,8 +254,294 @@ it('handles neither, corrections, rejected changes and unknowns without a silent
   })
   await update(f, {
     action: 'follow',
-    target: p.questions[0].pointId,
+    target: mismatch.questions[0].pointId,
     text: 'What exact day works?',
   })
   await update(c, { action: 'confirm' }, 400)
+})
+
+it('sends no earlier private quote, rejected decision or edit flag to the client', async () => {
+  const { make } = fixture()
+  const { c, f, get, update } = await make()
+  const opened = await get(c)
+  const review = opened.facts.map((t) => ({
+    id: t.id,
+    correct: true,
+    comment: '',
+  }))
+  await update(c, {
+    action: 'submit',
+    submission: {
+      review,
+      choice: 'B',
+      extra: 'Internal rejection sentinel',
+      request: '',
+      answers: [{ id: opened.questions[0].id, value: '15 March' }],
+    },
+  })
+  const changes = (await get(f)).pending
+  for (const change of changes) {
+    await update(f, {
+      action: 'decide',
+      decision:
+        change.newValue === 'Internal rejection sentinel'
+          ? 'reject'
+          : 'approve',
+      change: change.id,
+    })
+  }
+  await update(f, { action: 'send' })
+  const publicRecord = await get(c)
+  expect(publicRecord).not.toHaveProperty('manual')
+  expect(publicRecord).not.toHaveProperty('later')
+  expect(publicRecord.final?.brief).not.toContain('Internal rejection sentinel')
+  expect(JSON.stringify(publicRecord)).not.toContain('editedByUser')
+  expect(JSON.stringify(publicRecord)).not.toContain('pointId')
+  expect(JSON.stringify(publicRecord)).not.toContain('category')
+  expect(publicRecord.final?.brief).toContain('15 March')
+  await update(c, { action: 'confirm' })
+  await update(c, { action: 'wrong', text: 'No longer needed.' }, 409)
+  await update(f, { action: 'manual', reply: 'A' }, 409)
+})
+it('never extends the first round beyond seven, even with an early follow-up', async () => {
+  const { send } = fixture()
+  const { points } = sample()
+  const list = Array.from(
+    { length: 7 },
+    (_, i) => 'What is your answer to item ' + i + '?',
+  )
+  const { freelancer } = await send(
+    {
+      action: 'create',
+      draft: { message: example, points, options },
+      questions: list,
+    },
+    201,
+  )
+  const auth = { key: freelancer, role: 'freelancer' }
+  const { project } = await send({ ...auth, action: 'get' })
+  await send(
+    {
+      ...auth,
+      action: 'follow',
+      version: project.version,
+      target: 'chosen',
+      text: 'What would you change?',
+    },
+    400,
+  )
+  const record = await send({ ...auth, action: 'get' })
+  expect(record.project.questions).toHaveLength(7)
+})
+it('rejects forged actions, duplicate answers and oversized bodies', async () => {
+  const { send, make } = fixture()
+  const { c, f, get, update } = await make()
+  const initial = await get(c)
+  await send({ ...c, action: 'get', role: 'admin' }, 400)
+  await send({ ...c, action: 'get', facts: [] }, 400)
+  await send(
+    {
+      ...f,
+      action: 'follow',
+      version: initial.version,
+      target: 'chosen',
+      text: ' '.repeat(90000),
+    },
+    413,
+  )
+  await update(
+    c,
+    {
+      action: 'submit',
+      submission: {
+        choice: 'B',
+        review: initial.facts.map((t) => ({
+          id: t.id,
+          correct: true,
+          comment: '',
+        })),
+        answers: [
+          { id: 'q0', value: 'today' },
+          { id: 'q0', value: 'never' },
+        ],
+        request: '',
+        extra: '',
+      },
+    },
+    400,
+  )
+  await update(f, { action: 'confirm' }, 403)
+  await update(c, { action: 'delete' }, 403)
+  expect((await get(f)).pending).toHaveLength(0)
+})
+
+it('cannot approve the old answer even with a newly downloaded version, and records an approved update once', async () => {
+  const { make } = fixture()
+  const { f, c, get, update } = await make()
+  const initial = await get(c)
+  const review = initial.facts.map((t) => ({
+    id: t.id,
+    correct: true,
+    comment: '',
+  }))
+  const reply = (v: string) => ({
+    action: 'submit',
+    submission: {
+      review,
+      answers: [{ id: initial.questions[0].id, value: v }],
+      choice: 'A',
+      request: '',
+      extra: '',
+    },
+  })
+  await update(c, reply('6 July'))
+  const outdated = (await get(f)).pending.find((x) => x.newValue === '6 July')!
+  await update(c, reply('7 July'))
+  await update(
+    f,
+    { action: 'decide', change: outdated.id, decision: 'approve' },
+    400,
+  )
+  const current = (await get(f)).pending.find((x) => x.newValue === '7 July')!
+  await update(f, { action: 'decide', change: current.id, decision: 'approve' })
+  await update(
+    f,
+    { action: 'decide', change: current.id, decision: 'approve' },
+    400,
+  )
+  const done = await get(f)
+  expect(done.history).toHaveLength(1)
+  expect(done.history[0].date).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+  expect(done.history[0].source).toBe('Client')
+  expect(done.points.some((t) => t.text === '7 July')).toBe(true)
+  expect(done.points.some((t) => t.text === '6 July')).toBe(false)
+})
+it('keeps corrections and follow-up details from the same reply available for review', async () => {
+  const { send } = fixture()
+  const { points } = sample()
+  const original = points.find((p) => p.label === 'unclear')!
+  const key = await send(
+    {
+      action: 'create',
+      draft: { message: example, points, options },
+      questions: [
+        { text: 'Which example do you prefer?', pointId: original.id },
+      ],
+    },
+    201,
+  )
+  const c = { role: 'client', key: key.client }
+  const f = { role: 'freelancer', key: key.freelancer }
+  const { project } = await send({ ...c, action: 'get' })
+  const version = project.version
+  const review = project.facts.map((t) => ({
+    id: t.id,
+    correct: t.id !== original.id,
+    comment: t.id === original.id ? 'Use the traditional look' : '',
+  }))
+  await send({
+    ...c,
+    version,
+    action: 'submit',
+    submission: {
+      review,
+      answers: [{ id: 'q0', value: 'Try a menu first' }],
+      choice: 'A',
+      request: '',
+      extra: '',
+    },
+  })
+  const desk = (await send({ ...f, action: 'get' })).project
+  expect(desk.pending.map((c) => c.newValue)).toContain(
+    'Use the traditional look',
+  )
+  expect(desk.pending.map((c) => c.newValue)).toContain('Try a menu first')
+  expect(desk.history).toHaveLength(0)
+})
+
+it('rejects stale questions and keeps answers attached to their original thread', async () => {
+  const { make, send } = fixture()
+  const { f, c, get, update } = await make()
+  const old = await get(c)
+  await update(c, {
+    action: 'ask',
+    about: old.questions[0].id,
+    text: 'Please explain the first item.',
+  })
+  const state = await get(f)
+  const { id } = state.threads[0]
+  await update(f, {
+    action: 'answer',
+    thread: id,
+    text: 'It sets the launch date.',
+  })
+  await update(f, { action: 'answer', thread: id, text: 'Overwrite it' }, 400)
+  expect((await get(c)).threads[0].answer).toBe('It sets the launch date.')
+  await send(
+    {
+      ...c,
+      action: 'ask',
+      version: old.version,
+      about: old.questions[0].id,
+      text: 'stale',
+    },
+    409,
+  )
+  expect((await get(f)).threads).toHaveLength(1)
+})
+it('client may ask about A and B, with an answer shown only in its original thread', async () => {
+  const { make } = fixture()
+  const { f, c, get, update } = await make()
+  for (const about of ['A', 'B'])
+    await update(c, {
+      action: 'ask',
+      about,
+      text: 'What happens with ' + about + '?',
+    })
+  const state = await get(f)
+  expect(state.threads[0].about).not.toBe(state.threads[1].about)
+  await update(f, {
+    action: 'answer',
+    thread: state.threads[1].id,
+    text: 'Payment is included in the second choice.',
+  })
+  const client = await get(c)
+  expect(client.threads[0].answer).toBeUndefined()
+  expect(client.threads[1].answer).toContain('Payment')
+  expect((await get(f)).status).toBe('Needs your answer')
+  await update(c, { action: 'ask', about: 'fake', text: 'X' }, 400)
+})
+it('requires every fact and rejects a budget change supplied by a client as a private command', async () => {
+  const { make } = fixture()
+  const { f, c, update, get } = await make()
+  const initial = await get(c)
+  const packet = {
+    review: initial.facts.map((t) => ({
+      id: t.id,
+      correct: true,
+      comment: '',
+    })),
+    choice: 'A',
+    answers: [{ id: initial.questions[0].id, value: 'soon' }],
+    request: '',
+    extra: '',
+  }
+  await update(
+    c,
+    { action: 'submit', submission: { ...packet, review: [] } },
+    400,
+  )
+  await update(
+    c,
+    { action: 'submit', submission: { ...packet, choice: 'neither' } },
+    400,
+  )
+  await update(c, { action: 'submit', submission: packet })
+  const item = (await get(f)).pending[0]
+  await update(
+    c,
+    { action: 'decide', change: item.id, decision: 'approve' },
+    403,
+  )
+  expect((await get(f)).history).toHaveLength(0)
 })

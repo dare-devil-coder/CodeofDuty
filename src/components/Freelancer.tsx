@@ -133,8 +133,19 @@ function ReviewChange({
   const [send, setSend] = useState(false)
   const target = p.points.find((t) => t.id === item.target)
   const title =
-    item.target === 'chosen' ? 'Option' : (target?.category ?? 'Extra request')
-  const original = p.questions.find((q) => q.pointId === item.target)?.text
+    item.target === 'chosen'
+      ? 'Option'
+      : (target?.category ??
+        p.questions.find(
+          (q) => q.pointId === item.target.replace(/^detail-/, ''),
+        )?.category ??
+        'Extra request')
+  const original = p.questions.find(
+    (q) =>
+      q.pointId === item.target.replace(/^detail-/, '') &&
+      !p.sent?.review.some((r) => r.id === item.target && !r.correct),
+  )?.text
+
   return (
     <article className="decision">
       <div className="between">
@@ -163,6 +174,7 @@ function ReviewChange({
       {item.suggested && (
         <div className="inset">
           <strong>Unclear · Suggested follow-up</strong>
+          <p>{item.suggested}</p>
           <label className="tick">
             <input
               type="checkbox"
@@ -407,9 +419,10 @@ export default function Freelancer({
               {p.sent && (
                 <details className="paper">
                   <summary>Client answers · {stamp(p.submittedAt!)}</summary>
-                  {p.sent.review.map((r, i) => (
+                  {p.sent.review.map((r) => (
                     <p key={r.id}>
-                      {p.facts[i].text} · {r.correct ? 'Correct' : r.comment}
+                      {p.facts.find((f) => f.id === r.id)?.text} ·{' '}
+                      {r.correct ? 'Correct' : r.comment}
                     </p>
                   ))}
                   {p.sent.answers.map((a) => (

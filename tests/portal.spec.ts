@@ -64,15 +64,26 @@ test('freelancer and client sign off using separate browsers', async ({
   browser,
   baseURL,
 }) => {
-  test.setTimeout(210000)
+  const workflowStart = Date.now()
+  const record = process.env.BACKUP_DEMO === '1'
+  const pause = async (ms = 2500) => {
+    if (record) await new Promise((resolve) => setTimeout(resolve, ms))
+  }
+  test.setTimeout(record ? 330000 : 210000)
   const a = await browser.newContext({
     baseURL,
     viewport: { width: 1366, height: 880 },
+    recordVideo: record
+      ? { dir: 'artifacts/video-desk', size: { width: 1366, height: 880 } }
+      : undefined,
     permissions: ['clipboard-write', 'clipboard-read'],
   })
   const b = await browser.newContext({
     baseURL,
     viewport: { width: 360, height: 800 },
+    recordVideo: record
+      ? { dir: 'artifacts/video-phone', size: { width: 360, height: 800 } }
+      : undefined,
   })
   const f = await a.newPage(),
     c = await b.newPage()
@@ -92,6 +103,9 @@ test('freelancer and client sign off using separate browsers', async ({
   try {
     await f.goto('/')
     await expect(f.getByRole('button', { name: 'Sample result' })).toBeEnabled()
+    if (record)
+      await f.evaluate(() => (document.documentElement.dataset.demo = 'true'))
+    await pause(2500)
     if (live) {
       await f
         .locator('#message')
@@ -99,9 +113,12 @@ test('freelancer and client sign off using separate browsers', async ({
       await click(f, 'Analyse message')
       await heading(f, 'What the client said')
     } else await click(f, 'Sample result')
+    await pause(4200)
     await click(f, 'Check details')
+    await pause(2500)
     await click(f, 'Review options')
     await expect(f.locator('fieldset')).toHaveCount(2, { timeout: 45000 })
+    await pause(4500)
     await click(f, 'Prepare message')
     await expect(f.getByLabel('Question 1', { exact: true })).toHaveValue(
       /date|when/i,
@@ -110,6 +127,9 @@ test('freelancer and client sign off using separate browsers', async ({
     expect(total).toBeGreaterThan(0)
     expect(total).toBeLessThanOrEqual(7)
     await snap(f, 'questions')
+    if (record) await f.locator('.prompt-row').last().scrollIntoViewIfNeeded()
+    await pause(3500)
+    await pause(4000)
     await click(f, 'Create client link')
     await heading(f, 'Project review')
     await expect(f.getByText('Not opened', { exact: true })).toBeVisible()
@@ -124,7 +144,15 @@ test('freelancer and client sign off using separate browsers', async ({
       'src',
       /^data:image\/png/,
     )
+    if (record) {
+      // Hide only the temporary capability in the public backup video.
+      await f.addStyleTag({
+        content:
+          '.links input, .links img {visibility:hidden!important} .links:before {content:"Demo · client address and QR hidden in recording";color:#89350c}',
+      })
+    }
     await snap(f, 'invite')
+    await pause(3000)
     await c.goto(clientURL)
     await heading(c, 'Here is what we understood')
     await expect(c.locator('body')).not.toContainText(
@@ -133,6 +161,7 @@ test('freelancer and client sign off using separate browsers', async ({
     expect(
       await c.evaluate(() => indexedDB.databases().then((d) => d.length)),
     ).toBe(0)
+    await pause(4000)
     await snap(c, 'review')
     const statements = c.getByRole('button', { name: 'Correct', exact: true })
     if (await statements.count()) {
@@ -145,9 +174,12 @@ test('freelancer and client sign off using separate browsers', async ({
       c.getByRole('button', { name: 'Correct', pressed: true }),
     ).toHaveCount(countFacts)
     await click(c, 'Continue')
+    await pause(1600)
     await click(c, 'Explain this to me')
+    await pause(2000)
     await click(c, 'Ask a question')
     await c.locator('.ask textarea').fill('Can we launch in two weeks?')
+    await pause(2400)
     await click(c, 'Send question')
     await expect(c.getByText(/Can we launch/)).toBeVisible()
     await click(f, 'Refresh')
@@ -157,24 +189,33 @@ test('freelancer and client sign off using separate browsers', async ({
     await f
       .locator('.dialogue textarea')
       .fill('Yes, if I have your photos on Monday.')
+    await pause(2900)
     await click(f, 'Send reply')
     await click(c, 'Refresh')
     await expect(c.getByText(/photos on Monday/)).toBeVisible()
+    await pause(2500)
     await click(c, 'Other')
     await c.getByLabel('Your answer').fill('soon')
     await snap(c, 'date')
+    await pause(2900)
     await c.reload()
     await expect(c.getByLabel('Your answer')).toHaveValue('soon')
+    await pause(1800)
     for (let i = 0; i < total; i++) {
+      await pause(1800)
       if (i === 1) await click(c, "I'm not sure")
       else if (i > 1) await c.locator('.picks button').first().click()
+      await pause(2000)
       await click(c, i === total - 1 ? 'See options' : 'Continue')
     }
+    await pause(4800)
     await click(c, 'Choose B')
     await snap(c, 'options')
     await click(c, 'Review my answers')
     await c.getByRole('heading', { name: 'Check your answers' }).waitFor()
     await snap(c, 'before-send')
+    if (record) await c.locator('article').last().scrollIntoViewIfNeeded()
+    await pause(5400)
     await click(c, 'Send answers')
     await heading(c, 'Your answers are in.')
     await click(f, 'Refresh')
@@ -183,8 +224,11 @@ test('freelancer and client sign off using separate browsers', async ({
     await expect(vague).toContainText('Unclear')
     await expect(vague).toContainText(/date/i)
     await snap(f, 'changes')
+    if (record) await vague.scrollIntoViewIfNeeded()
+    await pause(5200)
     await vague.getByLabel('Ask on approval').check()
     const pendingBefore = await f.locator('.decision').count()
+    await pause(3100)
     await vague.getByRole('button', { name: 'Approve and ask' }).click()
     await expect(f.locator('.decision')).toHaveCount(pendingBefore - 1)
     const proposal = f.locator('.decision')
@@ -192,6 +236,7 @@ test('freelancer and client sign off using separate browsers', async ({
     await uncertain.getByRole('button', { name: 'Reject', exact: true }).click()
     await expect(proposal).toHaveCount(pendingBefore - 2)
     while (await proposal.count()) {
+      await pause(2100)
       const count = await proposal.count()
       await proposal
         .first()
@@ -205,6 +250,7 @@ test('freelancer and client sign off using separate browsers', async ({
     await click(c, 'Continue')
     await click(c, 'Other')
     await c.getByLabel('Your answer').fill('20 January')
+    await pause(3300)
     await click(c, 'See options')
     await click(c, 'Choose B')
     await click(c, 'Review my answers')
@@ -220,18 +266,21 @@ test('freelancer and client sign off using separate browsers', async ({
         .click()
       await expect(proposal).toHaveCount(count - 1)
     }
+    await pause(3900)
     await click(f, 'Send for final confirmation')
     await click(c, 'Refresh')
     await heading(c, 'Does this look right?')
     await expect(c.locator('pre').first()).toContainText('20 January')
     await expect(c.locator('pre').first()).toContainText('To be confirmed')
     await snap(c, 'confirm')
+    await pause(5000)
     await click(c, 'Yes, this is right')
     await heading(c, 'Thank you for confirming')
     await click(f, 'Refresh')
     await expect(
       f.getByText('Confirmed', { exact: true }).first(),
     ).toBeVisible()
+    await pause(2400)
     await click(f, 'Copy brief')
     expect(await f.evaluate(() => navigator.clipboard.readText())).toContain(
       '20 January',
@@ -240,7 +289,15 @@ test('freelancer and client sign off using separate browsers', async ({
     expect(await f.evaluate(() => navigator.clipboard.readText())).toContain(
       'Checklist',
     )
+    await pause(3600)
     await snap(f, 'finished')
+    if (record) await f.locator('pre').first().scrollIntoViewIfNeeded()
+    await pause(5500)
+    if (record)
+      console.log(
+        'Measured link-to-confirmation seconds:',
+        Math.round((Date.now() - workflowStart) / 1000),
+      )
     if (live) expect(actions).toEqual(['analyse', 'suggestOptions'])
     expect(errors).toEqual([])
   } finally {
